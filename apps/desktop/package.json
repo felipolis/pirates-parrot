@@ -1,0 +1,31 @@
+{
+  "name": "@pirates-parrot/desktop",
+  "description": "The desktop app: the floating parrot and its settings window.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "tauri": "tauri",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "catalog:",
+    "@fontsource/im-fell-english": "catalog:",
+    "@fontsource/im-fell-english-sc": "catalog:",
+    "@fontsource/pirata-one": "catalog:",
+    "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@pirates-parrot/ui": "workspace:*",
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^26.6.6",
+    "svelte": "catalog:",
+    "svelte-check": "catalog:",
+    "typescript": "catalog:",
+    "vite": "^8.0.16"
+  }
+}

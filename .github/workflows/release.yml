@@ -86,6 +86,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          # The app lives in a pnpm workspace; build it with its own Tauri CLI.
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
           releaseId: ${{ needs.release-please.outputs.id }}
           args: ${{ matrix.args }}
 

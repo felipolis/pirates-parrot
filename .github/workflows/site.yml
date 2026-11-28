@@ -7,14 +7,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'site/**'
+      - 'apps/site/**'
       # The parrot, icons and waves the site shares with the app.
       - 'packages/ui/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/site.yml'
   pull_request:
     paths:
-      - 'site/**'
+      - 'apps/site/**'
       - 'packages/ui/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/site.yml'
@@ -31,9 +31,6 @@ jobs:
   site:
     name: Build and deploy
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: site
     env:
       # Raises GitHub's API rate limit when the build reads the latest release.
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -46,13 +43,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm build
+      - run: pnpm --filter @pirates-parrot/site check
+      - run: pnpm --filter @pirates-parrot/site build
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: site
+          workingDirectory: apps/site
           command: deploy

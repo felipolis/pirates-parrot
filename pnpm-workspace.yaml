@@ -1,9 +1,21 @@
-# JavaScript projects of the repository: the desktop app's interface at the
-# root, the presentation website in `site/` and the Svelte pieces both share in
-# `packages/`.
+# JavaScript projects of the repository: the desktop app and the presentation
+# website in `apps/`, and the Svelte pieces both share in `packages/`.
 packages:
-  - site
+  - apps/*
   - packages/*
+
+# Versions used by more than one project, declared once and referenced as
+# `catalog:` so the app and the website never drift apart.
+catalog:
+  '@fontsource-variable/nunito': ^5.3.0
+  '@fontsource/im-fell-english': ^5.3.0
+  '@fontsource/im-fell-english-sc': ^5.3.0
+  '@fontsource/pirata-one': ^5.3.0
+  '@fortawesome/fontawesome-common-types': ^7.3.1
+  '@fortawesome/free-solid-svg-icons': ^7.3.1
+  svelte: ^5.56.3
+  svelte-check: ^4.6.0
+  typescript: ~6.0.3
 
 # Dependencies allowed to run install scripts. Both come with Wrangler, the
 # Cloudflare tool that deploys the website, and only fetch and check the

@@ -8,7 +8,7 @@
       "bump-minor-pre-major": true,
       "draft": true,
       "force-tag-creation": true,
-      "exclude-paths": ["site"],
+      "exclude-paths": ["apps/site"],
       "extra-files": [
         {
           "type": "toml",

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" alt="Captain Scarlet, the Pirate's Parrot mascot" />
+  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="128" alt="Captain Scarlet, the Pirate's Parrot mascot" />
 </p>
 
 <h1 align="center">Pirate's Parrot</h1>
@@ -111,19 +111,19 @@ build.
 ### Commands
 
 ```sh
-pnpm install          # install frontend dependencies
+pnpm install          # install the JavaScript dependencies of every project
 pnpm tauri dev        # run the app in development mode
 pnpm tauri build      # build optimized installers into target/release/bundle
 
 cargo test --workspace                                   # Rust tests
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lints
-pnpm check && pnpm lint && pnpm format:check             # frontend checks
+pnpm check && pnpm lint && pnpm format:check             # app, website and shared UI
 ```
 
 You don't need to build an installer to try your changes. Keep `pnpm tauri dev` running while you
-work: changes to the frontend (`src/`) show up instantly, and changes to the Rust code rebuild
-and restart the app on their own. The first run takes a few minutes to compile everything; later
-rebuilds take seconds. Use `pnpm tauri build` only to produce the installers.
+work: changes to the interface (`apps/desktop/src/`) show up instantly, and changes to the Rust
+code rebuild and restart the app on their own. The first run takes a few minutes to compile
+everything; later rebuilds take seconds. Use `pnpm tauri build` only to produce the installers.
 
 To try the speech engine without the app, transcribe a WAV file with an installed model:
 
@@ -134,17 +134,19 @@ cargo run --release -p parrot-core --example transcribe_wav -- <model-dir> <audi
 ### Project layout
 
 ```
+apps/
+  desktop/            The desktop app
+    src/              Svelte interface
+      lib/api/        Typed bindings to the backend commands and events
+      widget/         The floating parrot and its speech bubble
+      settings/       The settings window
+    src-tauri/        Desktop shell: windows, tray, global shortcut, clipboard and
+                      the commands/events the interface uses
+  site/               The presentation website (Astro), deployed to Cloudflare
+packages/ui/          Svelte pieces the app and the website share: the animated
+                      SVG mascot and its skins, the icons and the waves
 crates/parrot-core/   Speech engine: microphone capture, streaming recognition,
                       model download and installation. No UI code.
-src-tauri/            Desktop shell: windows, tray, global shortcut, clipboard and
-                      the commands/events the frontend uses.
-src/                  Svelte frontend
-  lib/api/            Typed bindings to the backend commands and events
-  widget/             The floating parrot and its speech bubble
-  settings/           The settings window
-packages/ui/          Svelte pieces shared with the website: the animated SVG
-                      mascot and its skins, the icons and the waves
-site/                 The presentation website (Astro), deployed to Cloudflare
 ```
 
 The backend owns all state. The frontend renders it from a snapshot plus events
@@ -155,22 +157,21 @@ data folder.
 
 ### Adding a parrot
 
-Skins are plain data in [`packages/ui/src/parrot/skins.ts`](packages/ui/src/parrot/skins.ts): a palette plus a
-list of accessories (`tricorne`, `bandana`, `eyepatch`, `earring`). Add an entry and it shows up
-in the settings, and on the website the next time it is built.
+Skins are plain data in [`packages/ui/src/parrot/skins.ts`](packages/ui/src/parrot/skins.ts): a
+palette plus a list of accessories (`tricorne`, `bandana`, `eyepatch`, `earring`). Add an entry
+and it shows up in the settings, and on the website the next time it is built.
 
 ### The website
 
-The presentation website in [`site/`](site) is an Astro site built into static files and served
-by Cloudflare Workers. It draws the app's real parrots with the same Svelte component the app
-uses, from [`packages/ui`](packages/ui). Most of the page is plain HTML; only the dictation demo
-and the download buttons run in the browser.
+The presentation website in [`apps/site/`](apps/site) is an Astro site built into static files
+and served by Cloudflare Workers. It draws the app's real parrots with the same Svelte component
+the app uses, from [`packages/ui`](packages/ui). Most of the page is plain HTML; only the
+dictation demo and the download buttons run in the browser.
 
 ```sh
-cp site/.env.example site/.env.local     # set GITHUB_REPOSITORY to owner/name
-pnpm --filter pirates-parrot-site dev    # run it at http://localhost:4321
-pnpm --filter pirates-parrot-site build  # build it into site/dist
-pnpm --filter pirates-parrot-site lint && pnpm --filter pirates-parrot-site typecheck
+cp apps/site/.env.example apps/site/.env.local   # set GITHUB_REPOSITORY to owner/name
+pnpm --filter @pirates-parrot/site dev           # run it at http://localhost:4321
+pnpm --filter @pirates-parrot/site build         # build it into apps/site/dist
 ```
 
 The download buttons read the latest GitHub release while the site builds.

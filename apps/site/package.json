@@ -1,0 +1,32 @@
+{
+  "name": "@pirates-parrot/site",
+  "description": "The presentation website of Pirate's Parrot.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^9.1.6",
+    "@fontsource-variable/nunito": "catalog:",
+    "@fontsource/im-fell-english": "catalog:",
+    "@fontsource/im-fell-english-sc": "catalog:",
+    "@fontsource/pirata-one": "catalog:",
+    "@fortawesome/fontawesome-common-types": "catalog:",
+    "@fortawesome/free-brands-svg-icons": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@pirates-parrot/ui": "workspace:*",
+    "astro": "^7.4.13",
+    "svelte": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "catalog:",
+    "wrangler": "^4.165.0"
+  }
+}

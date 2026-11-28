@@ -1,8 +1,7 @@
 dist
+.astro
 target
 src-tauri
 crates
 pnpm-lock.yaml
-site/dist
-site/.astro
 CHANGELOG.md

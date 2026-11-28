@@ -5,7 +5,6 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["svelte", "vite/client", "node"],
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -14,14 +13,5 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true
-  },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.svelte",
-    "packages/*/src/**/*.ts",
-    "packages/*/src/**/*.svelte",
-    "vite.config.ts",
-    "eslint.config.js",
-    "svelte.config.js"
-  ]
+  }
 }

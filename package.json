@@ -7,39 +7,24 @@
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "tauri": "tauri",
-    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "tauri": "pnpm --filter @pirates-parrot/desktop tauri",
+    "check": "pnpm --recursive check",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
-  "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.0",
-    "@fontsource/im-fell-english": "^5.3.0",
-    "@fontsource/im-fell-english-sc": "^5.3.0",
-    "@fontsource/pirata-one": "^5.3.0",
-    "@fortawesome/free-solid-svg-icons": "^7.3.1",
-    "@pirates-parrot/ui": "workspace:*",
-    "@tauri-apps/api": "^2"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@sveltejs/vite-plugin-svelte": "^7.1.2",
-    "@tauri-apps/cli": "^2",
     "@tsconfig/svelte": "^5.0.9",
-    "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
+    "eslint-plugin-astro": "^3.2.2",
     "eslint-plugin-svelte": "^3.24.1",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-svelte": "^4.2.0",
-    "svelte": "^5.56.3",
-    "svelte-check": "^4.6.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vite": "^8.0.16"
+    "svelte": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.73.0"
   }
 }

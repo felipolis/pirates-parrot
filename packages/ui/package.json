@@ -12,10 +12,18 @@
     "./Icon.svelte": "./src/Icon.svelte",
     "./Waves.svelte": "./src/Waves.svelte"
   },
+  "scripts": {
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
   "dependencies": {
-    "@fortawesome/fontawesome-common-types": "^7.3.1"
+    "@fortawesome/fontawesome-common-types": "catalog:"
   },
   "peerDependencies": {
-    "svelte": "^5.56.3"
+    "svelte": "catalog:"
+  },
+  "devDependencies": {
+    "svelte": "catalog:",
+    "svelte-check": "catalog:",
+    "typescript": "catalog:"
   }
 }

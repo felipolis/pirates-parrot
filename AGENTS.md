@@ -32,26 +32,30 @@ not optional:
 - **Write Conventional Commits.** Releases and the changelog are generated from commit messages
   (`feat:`, `fix:`, `docs:`, `refactor:`, `ci:`, `chore:`…; `!` marks a breaking change).
   Never bump versions or create release tags by hand; see _Commits and releases_ in the README.
-  Versions belong to the desktop app: commits that only touch `site/` never trigger a release.
+  Versions belong to the desktop app: commits that only touch `apps/site/` never trigger a release.
 
 ## Architecture rules
 
 - **`crates/parrot-core`** is the speech engine: audio capture, recognition, model download and
   installation. It must not depend on Tauri or know about windows or UI.
-- **`src-tauri`** is the desktop shell: windows, tray and menus, global shortcut, clipboard and
-  paste, settings, and the commands and events the frontend uses. Window code lives in
-  `src-tauri/src/windows/`, one module per window.
-- **`src/`** is the Svelte frontend. Screens live in `widget/` and `settings/`, reusable pieces
-  in `lib/ui/`, and the backend bridge in `lib/api/`.
+- **`apps/desktop/src-tauri`** is the desktop shell: windows, tray and menus, global shortcut,
+  clipboard and paste, settings, and the commands and events the frontend uses. Window code
+  lives in `src-tauri/src/windows/`, one module per window.
+- **`apps/desktop/src`** is the Svelte frontend. Screens live in `widget/` and `settings/`,
+  reusable pieces in `lib/ui/`, and the backend bridge in `lib/api/`.
 - **`packages/ui`** (`@pirates-parrot/ui`) holds the Svelte pieces the app and the website
   share: the mascot and its skins, `Icon` and `Waves`. They take everything through props and
   never touch the backend bridge, so the drawing has a single source.
-- **`site/`** is the presentation website, a separate Astro project in the same pnpm workspace.
-  It imports nothing from `src/`; what it shares with the app comes from `packages/ui`.
+- **`apps/site`** is the presentation website, a separate Astro project in the same pnpm
+  workspace. It imports nothing from the desktop app; what they share comes from `packages/ui`.
+- **The repository root is only the workspace**: shared tooling (ESLint, Prettier, the base
+  `tsconfig`), the Rust workspace and the version catalog in `pnpm-workspace.yaml`. A
+  dependency used by more than one project takes its version from that catalog (`catalog:`).
 - **The backend owns all state.** The frontend renders it from `get_snapshot` plus events, and
   changes it only through commands. Never duplicate backend state or logic in the frontend.
 - **The bridge is typed on both sides.** When a command, event or serialized type changes in
-  Rust, update `src/lib/api/types.ts`, `commands.ts` and `events.ts` in the same change.
+  Rust, update `apps/desktop/src/lib/api/types.ts`, `commands.ts` and `events.ts` in the same
+  change.
 - **Privacy is a feature.** Audio and text never leave the machine. The only network access of
   the app is the model download in `parrot-core`, verified against a pinned SHA-256. Don't add
   telemetry, analytics, remote fonts or any other network call, to the app or the website.
@@ -86,11 +90,11 @@ guessing.
 
 - Commands that create or show windows must be `async`; synchronous commands that do so deadlock
   on Windows.
-- Grant the minimum permissions in `src-tauri/capabilities/` and keep the CSP in
+- Grant the minimum permissions in `apps/desktop/src-tauri/capabilities/` and keep the CSP in
   `tauri.conf.json` strict. Window labels must match the capability file.
 - Prefer official Tauri plugins over hand-written platform code.
-- The app icon comes from `src-tauri/icons/icon.svg`; regenerate the platform icons as its
-  header comment describes instead of editing them by hand.
+- The app icon comes from `apps/desktop/src-tauri/icons/icon.svg`; regenerate the platform
+  icons as its header comment describes instead of editing them by hand.
 - `productName` is written with the typographic apostrophe (`Pirate’s Parrot`). The ASCII `'`
   breaks the script Tauri generates for the Windows (NSIS) installer.
 
@@ -101,10 +105,10 @@ guessing.
 - Prefer `$derived` over `$effect`. Every `$effect` that starts a timer, listener or
   subscription returns its cleanup.
 - TypeScript is strict; type everything that crosses the bridge.
-- Styles are scoped to their component and use the theme tokens in `src/styles/base.css`
-  (colors, fonts, radii) instead of new hard-coded values; add a token when a new color is
-  needed. Only illustration details, such as the mascot's eyes, keep fixed colors. Keep both
-  light and dark themes working.
+- Styles are scoped to their component and use the theme tokens in
+  `apps/desktop/src/styles/base.css` (colors, fonts, radii) instead of new hard-coded values;
+  add a token when a new color is needed. Only illustration details, such as the mascot's eyes,
+  keep fixed colors. Keep both light and dark themes working.
 - Keep the UI accessible: real `<button>`s for actions, labels for every control, and respect
   `prefers-reduced-motion` for animations.
 - Icons are Font Awesome Free definitions from `@fortawesome/free-solid-svg-icons` (and
@@ -126,15 +130,15 @@ guessing.
   `astro:env/server`, never from `process.env`.
 - `compressHTML` is `true`, which keeps HTML's whitespace rules: a line break between a word
   and a tag is a space. Don't switch back to the JSX default, which drops it.
-- Style with scoped `<style>` blocks and the tokens in `site/src/styles/global.css`, which
+- Style with scoped `<style>` blocks and the tokens in `apps/site/src/styles/global.css`, which
   mirror the app's theme. Fonts are bundled through the `@fontsource` packages imported in
   `layouts/Page.astro`, so the site never calls a font service.
 - Icons are bundled with the site through `Icon.svelte`. Never load them from a CDN, and keep
   the Font Awesome attribution in the footer.
 - Motion stays gentle and always respects `prefers-reduced-motion`. Use the shared `reveal`
   class from `global.css` for scroll-in effects instead of new scroll scripts.
-- Type-check with `astro check` and lint with the ESLint CLI (`eslint-plugin-astro` and
-  `eslint-plugin-svelte`).
+- Type-check with `astro check`. The root ESLint configuration lints the site too, with
+  `eslint-plugin-astro` and `eslint-plugin-svelte`.
 - Copy is in English, plain and specific. No filler, buzzwords or claims the app can't back up.
 
 ### Dependencies
@@ -155,16 +159,14 @@ cargo test --workspace
 pnpm format:check
 pnpm lint
 pnpm check
-pnpm --filter pirates-parrot-site lint
-pnpm --filter pirates-parrot-site typecheck
-pnpm --filter pirates-parrot-site build
+pnpm --filter @pirates-parrot/site build
 ```
 
 Then:
 
 - For anything visible, run the app with `pnpm tauri dev` and confirm the change works,
   including error states, in both the widget and the settings window when relevant. For the
-  website, check it with `pnpm --filter pirates-parrot-site dev` at desktop and phone widths.
+  website, check it with `pnpm --filter @pirates-parrot/site dev` at desktop and phone widths.
 - Update [README.md](README.md) when behavior, setup or commands change.
 - Report honestly what was verified and what was not (for example macOS and Linux, which may
   not be testable locally).
