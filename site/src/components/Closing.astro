@@ -1,0 +1,78 @@
+---
+// The last call to action, repeating the download for readers who scrolled.
+import Parrot from '@pirates-parrot/ui/Parrot.svelte';
+import type { ParrotSkin } from '@pirates-parrot/ui/skins';
+import Waves from '@pirates-parrot/ui/Waves.svelte';
+import type { Release } from '../lib/release';
+import DownloadButton from './DownloadButton.svelte';
+
+interface Props {
+  release: Release | null;
+  repositoryUrl: string;
+  /** The parrot seeing the reader off. */
+  parrot: ParrotSkin;
+}
+
+const { release, repositoryUrl, parrot } = Astro.props;
+---
+
+<section class="scene" aria-labelledby="closing-title">
+  <div class="closing reveal">
+    <span class="parrot" aria-hidden="true">
+      <Parrot skin={parrot} size={150} />
+    </span>
+    <h2 id="closing-title" class="title">
+      Give your terminal a parrot.
+    </h2>
+    <DownloadButton client:load release={release} repositoryUrl={repositoryUrl} align="center" />
+    <p class="note">
+      The installers aren’t code-signed yet, so your system may ask you to confirm the first launch.
+      <a href={`${repositoryUrl}#download`}>Here’s how.</a>
+    </p>
+  </div>
+  <Waves height="clamp(80px, 10vw, 130px)" />
+</section>
+
+<style>
+  /* The night lightens toward a second horizon before the footer. */
+  .scene {
+    position: relative;
+    overflow: hidden;
+    margin-top: clamp(96px, 12vw, 144px);
+    padding: clamp(72px, 9vw, 110px) 0 clamp(130px, 14vw, 180px);
+    background:
+      radial-gradient(ellipse 60% 60% at 50% 100%, var(--sea-glow), transparent),
+      linear-gradient(var(--sea-deep), var(--sky-horizon));
+  }
+
+  .closing {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 24px;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    text-align: center;
+  }
+
+  .parrot {
+    display: flex;
+    filter: drop-shadow(0 12px 18px rgb(0 0 0 / 35%));
+  }
+
+  .title {
+    font-size: clamp(36px, 5vw, 56px);
+  }
+
+  .note {
+    max-width: 520px;
+    color: var(--foam-soft);
+    font-size: 14px;
+  }
+
+  .note a {
+    color: var(--foam);
+    text-underline-offset: 3px;
+  }
+</style>

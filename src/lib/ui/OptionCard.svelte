@@ -5,7 +5,7 @@
 <script lang="ts">
   import { faCheck, type IconDefinition } from '@fortawesome/free-solid-svg-icons';
   import type { Snippet } from 'svelte';
-  import Icon from './Icon.svelte';
+  import Icon from '@pirates-parrot/ui/Icon.svelte';
 
   interface Props {
     title: string;

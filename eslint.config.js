@@ -4,7 +4,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 export default ts.config(
-  // The website in `site/` has its own Next.js lint setup.
+  // The website in `site/` has its own lint setup for Astro.
   { ignores: ['dist/', 'target/', 'src-tauri/', 'crates/', 'site/'] },
   js.configs.recommended,
   ...ts.configs.strict,

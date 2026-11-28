@@ -1,0 +1,21 @@
+{
+  "name": "@pirates-parrot/ui",
+  "version": "0.0.0",
+  "description": "Svelte pieces shared by the desktop app and the website: the parrot mascot, icons and waves.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./Parrot.svelte": "./src/parrot/Parrot.svelte",
+    "./skins": "./src/parrot/skins.ts",
+    "./mood": "./src/parrot/mood.ts",
+    "./Icon.svelte": "./src/Icon.svelte",
+    "./Waves.svelte": "./src/Waves.svelte"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-common-types": "^7.3.1"
+  },
+  "peerDependencies": {
+    "svelte": "^5.56.3"
+  }
+}

@@ -16,9 +16,9 @@
   import { errorMessage } from '../lib/api/errors';
   import { onEvent } from '../lib/api/events';
   import type { Corner, DictationResult } from '../lib/api/types';
-  import type { Mood } from '../lib/parrot/mood';
-  import Parrot from '../lib/parrot/Parrot.svelte';
-  import { skinById } from '../lib/parrot/skins';
+  import type { Mood } from '@pirates-parrot/ui/mood';
+  import Parrot from '@pirates-parrot/ui/Parrot.svelte';
+  import { skinById } from '@pirates-parrot/ui/skins';
   import SpeechBubble, { type Feedback } from './SpeechBubble.svelte';
 
   /** Pointer travel, in pixels, that turns a press on the parrot into a drag. */

@@ -1,0 +1,48 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page title="Lost at sea — Pirate’s Parrot" description="This page sank, or it never existed.">
+  <main class="lost">
+    <p class="code">404</p>
+    <h1 class="title">Lost at sea.</h1>
+    <p class="text">This page sank, or it never existed.</p>
+    <a class="home" href="/">
+      Back to the ship
+    </a>
+  </main>
+</Page>
+
+<style>
+  .lost {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    min-height: 100vh;
+    padding: var(--gutter);
+    text-align: center;
+  }
+
+  .code {
+    color: var(--brass);
+    font-family: var(--font-print);
+    font-size: 22px;
+    font-style: italic;
+  }
+
+  .title {
+    font-size: clamp(40px, 7vw, 64px);
+  }
+
+  .text {
+    color: var(--foam-soft);
+  }
+
+  .home {
+    margin-top: 12px;
+    color: var(--brass-light);
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+</style>

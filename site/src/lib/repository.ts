@@ -1,19 +1,15 @@
 // The GitHub repository the site links to and takes its downloads from.
 
+import { GITHUB_REPOSITORY } from 'astro:env/server';
+
 const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
-function readRepository(): string {
-  const repository = process.env.GITHUB_REPOSITORY;
-  if (!repository || !REPOSITORY_PATTERN.test(repository)) {
-    throw new Error(
-      'Set GITHUB_REPOSITORY to the repository as owner/name (see site/.env.example).',
-    );
-  }
-  return repository;
+if (!REPOSITORY_PATTERN.test(GITHUB_REPOSITORY)) {
+  throw new Error(`GITHUB_REPOSITORY must be owner/name, not "${GITHUB_REPOSITORY}".`);
 }
 
 /** The repository as `owner/name`. */
-export const REPOSITORY = readRepository();
+export const REPOSITORY = GITHUB_REPOSITORY;
 
 export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
 

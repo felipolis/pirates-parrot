@@ -1,0 +1,46 @@
+---
+// A band of the page with the shared width, spacing and heading.
+interface Props {
+  /** Anchor for in-page links. */
+  id: string;
+  title: string;
+  intro?: string;
+}
+
+const { id, title, intro } = Astro.props;
+---
+
+<section id={id} class="section" aria-labelledby={`${id}-title`}>
+  <header class="header reveal">
+    <h2 id={`${id}-title`} class="title">
+      {title}
+    </h2>
+    {intro && <p class="intro">{intro}</p>}
+  </header>
+  <slot />
+</section>
+
+<style>
+  .section {
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: clamp(72px, 10vw, 120px) var(--gutter) 0;
+    scroll-margin-top: 24px;
+  }
+
+  .header {
+    display: grid;
+    gap: 14px;
+    max-width: 620px;
+    margin-bottom: 48px;
+  }
+
+  .title {
+    font-size: clamp(32px, 4.4vw, 46px);
+  }
+
+  .intro {
+    color: var(--foam-soft);
+    font-size: 18px;
+  }
+</style>

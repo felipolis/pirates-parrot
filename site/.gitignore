@@ -1,11 +1,6 @@
-# Next.js
-/.next/
-/out/
-/next-env.d.ts
-*.tsbuildinfo
-
-# Generated from the desktop app by `pnpm run parrots`
-/public/parrots/
+# Astro build output and generated types
+/dist/
+/.astro/
 
 # Local environment and Wrangler state
 .env*.local

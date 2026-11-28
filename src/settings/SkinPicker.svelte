@@ -1,7 +1,7 @@
 <!-- The crew: a gallery of framed portraits, one per parrot skin. -->
 <script lang="ts">
-  import Parrot from '../lib/parrot/Parrot.svelte';
-  import { SKINS } from '../lib/parrot/skins';
+  import Parrot from '@pirates-parrot/ui/Parrot.svelte';
+  import { SKINS } from '@pirates-parrot/ui/skins';
 
   interface Props {
     selected: string;

@@ -1,0 +1,120 @@
+---
+// Every skin that ships with the app, each on its own perch.
+import Parrot from '@pirates-parrot/ui/Parrot.svelte';
+import { SKINS } from '@pirates-parrot/ui/skins';
+import Section from './Section.astro';
+---
+
+<Section
+  id="crew"
+  title="Pick a shipmate"
+  intro="Every parrot ships with the app. They breathe, blink and talk along while you dictate."
+>
+  <ul class="crew reveal">
+    {SKINS.map((skin) => (
+      <li class="member">
+        <div class="perch">
+          <span class="portrait" aria-hidden="true">
+            <Parrot skin={skin} size={120} />
+          </span>
+        </div>
+        <h3 class="plate">{skin.name}</h3>
+        <p class="tagline">{skin.tagline}</p>
+      </li>
+    ))}
+  </ul>
+</Section>
+
+<style>
+  .crew {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 48px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .member {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+  }
+
+  /* Each parrot stands on its own wooden perch: a plank on two posts. */
+  .perch {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    width: min(150px, 100%);
+    padding-bottom: 26px;
+  }
+
+  .perch::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 30px;
+    border-top: 10px solid var(--wood-light);
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(
+      90deg,
+      transparent 22px,
+      var(--wood-dark) 22px 34px,
+      transparent 34px calc(100% - 34px),
+      var(--wood-dark) calc(100% - 34px) calc(100% - 22px),
+      transparent calc(100% - 22px)
+    );
+    box-shadow: inset 0 1px 0 rgb(255 220 170 / 22%);
+  }
+
+  .portrait {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    margin-bottom: -6px;
+    transform-origin: 50% 100%;
+  }
+
+  .member:hover .portrait {
+    animation: hop 520ms ease-out;
+  }
+
+  /* A brass name plate, screwed to the rail. */
+  .plate {
+    margin-top: 6px;
+    padding: 4px 14px 5px;
+    border-radius: 4px;
+    background: linear-gradient(var(--brass-light), var(--brass));
+    box-shadow: 0 2px 0 var(--brass-dark);
+    color: var(--ink);
+    font-family: var(--font-print-caps);
+    font-size: 18px;
+  }
+
+  .tagline {
+    max-width: 200px;
+    color: var(--foam-soft);
+    font-family: var(--font-print);
+    font-size: 16px;
+    font-style: italic;
+    line-height: 1.4;
+  }
+
+  @keyframes hop {
+    35% {
+      transform: translateY(-16px) rotate(-6deg);
+    }
+
+    65% {
+      transform: translateY(0) rotate(3deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .member:hover .portrait {
+      animation: none;
+    }
+  }
+</style>

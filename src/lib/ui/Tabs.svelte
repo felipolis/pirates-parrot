@@ -6,7 +6,7 @@
 -->
 <script lang="ts" generics="T extends string">
   import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
-  import Icon from './Icon.svelte';
+  import Icon from '@pirates-parrot/ui/Icon.svelte';
 
   interface Props {
     tabs: readonly { id: T; label: string; icon: IconDefinition }[];

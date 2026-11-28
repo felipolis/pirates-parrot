@@ -1,0 +1,76 @@
+---
+import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+import { faGithub } from '@fortawesome/free-brands-svg-icons';
+import { faBug, faScaleBalanced, faTag } from '@fortawesome/free-solid-svg-icons';
+import Icon from '@pirates-parrot/ui/Icon.svelte';
+
+interface Props {
+  repositoryUrl: string;
+  releasesUrl: string;
+}
+
+const { repositoryUrl, releasesUrl } = Astro.props;
+
+const links: { label: string; href: string; icon: IconDefinition }[] = [
+  { label: 'Source code', href: repositoryUrl, icon: faGithub },
+  { label: 'Releases', href: releasesUrl, icon: faTag },
+  { label: 'Report a problem', href: `${repositoryUrl}/issues`, icon: faBug },
+  { label: 'MIT license', href: `${repositoryUrl}/blob/main/LICENSE`, icon: faScaleBalanced },
+];
+---
+
+<footer class="footer">
+  <nav class="links" aria-label="Project">
+    {links.map(({ label, href, icon }) => (
+      <a href={href}>
+        <Icon icon={icon} size={14} fixedWidth />
+        {label}
+      </a>
+    ))}
+  </nav>
+  <p>
+    Speech recognition by NVIDIA Nemotron 3.5 ASR Streaming, run on your computer with sherpa-onnx.
+    Built with Tauri and Svelte. Icons by Font Awesome (CC BY 4.0).
+  </p>
+</footer>
+
+<style>
+  .footer {
+    display: grid;
+    gap: 16px;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 28px var(--gutter) 48px;
+    color: var(--foam-faint);
+    font-size: 14px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 26px;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--foam-soft);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+
+  .links a:hover {
+    color: var(--foam);
+  }
+
+  .links :global(svg) {
+    color: var(--brass);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .links a {
+      transition: none;
+    }
+  }
+</style>

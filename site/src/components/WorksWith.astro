@@ -1,0 +1,95 @@
+---
+// Places the text can land; the app pastes into whatever has the cursor.
+import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
+import {
+  faCode,
+  faComments,
+  faEnvelope,
+  faGlobe,
+  faRobot,
+  faTerminal,
+} from '@fortawesome/free-solid-svg-icons';
+import Icon from '@pirates-parrot/ui/Icon.svelte';
+
+const DESTINATIONS: { label: string; icon: IconDefinition }[] = [
+  { label: 'Claude Code', icon: faTerminal },
+  { label: 'Codex', icon: faRobot },
+  { label: 'Your editor', icon: faCode },
+  { label: 'Chat apps', icon: faComments },
+  { label: 'The browser', icon: faGlobe },
+  { label: 'Email', icon: faEnvelope },
+];
+---
+
+<section class="strip reveal" aria-labelledby="works-with-title">
+  <h2 id="works-with-title" class="title">
+    Lands wherever you type
+  </h2>
+  <ul class="destinations">
+    {DESTINATIONS.map(({ label, icon }) => (
+      <li class="destination">
+        <Icon icon={icon} size={17} fixedWidth />
+        {label}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .strip {
+    display: grid;
+    justify-items: center;
+    gap: 22px;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: clamp(36px, 6vw, 64px) var(--gutter) 0;
+    text-align: center;
+  }
+
+  .title {
+    color: var(--foam-faint);
+    font-family: var(--font-print-caps);
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+
+  .destinations {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .destination {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 18px;
+    border: 1px solid var(--terminal-line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sea) 70%, transparent);
+    color: var(--foam-soft);
+    font-weight: 700;
+    transition:
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .destination:hover {
+    border-color: var(--brass);
+    color: var(--foam);
+  }
+
+  .destination :global(svg) {
+    color: var(--brass-light);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .destination {
+      transition: none;
+    }
+  }
+</style>

@@ -25,7 +25,7 @@
     faPaste,
     type IconDefinition,
   } from '@fortawesome/free-solid-svg-icons';
-  import { skinById } from '../lib/parrot/skins';
+  import { skinById } from '@pirates-parrot/ui/skins';
   import OptionCard from '../lib/ui/OptionCard.svelte';
   import Section from '../lib/ui/Section.svelte';
   import Tabs from '../lib/ui/Tabs.svelte';

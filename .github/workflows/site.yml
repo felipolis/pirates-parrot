@@ -8,16 +8,14 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      # The parrots are exported from the app's own component.
-      - 'src/lib/parrot/**'
-      - 'scripts/export-parrots.ts'
+      # The parrot, icons and waves the site shares with the app.
+      - 'packages/ui/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/site.yml'
   pull_request:
     paths:
       - 'site/**'
-      - 'src/lib/parrot/**'
-      - 'scripts/export-parrots.ts'
+      - 'packages/ui/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/site.yml'
   workflow_call:

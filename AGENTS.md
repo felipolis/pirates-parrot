@@ -42,10 +42,12 @@ not optional:
   paste, settings, and the commands and events the frontend uses. Window code lives in
   `src-tauri/src/windows/`, one module per window.
 - **`src/`** is the Svelte frontend. Screens live in `widget/` and `settings/`, reusable pieces
-  in `lib/ui/`, the mascot in `lib/parrot/`, and the backend bridge in `lib/api/`.
-- **`site/`** is the presentation website, a separate Next.js project in the same pnpm
-  workspace. It never imports the app's code: the mascot reaches it only as SVG files exported
-  by `scripts/export-parrots.ts`, so the drawing has a single source.
+  in `lib/ui/`, and the backend bridge in `lib/api/`.
+- **`packages/ui`** (`@pirates-parrot/ui`) holds the Svelte pieces the app and the website
+  share: the mascot and its skins, `Icon` and `Waves`. They take everything through props and
+  never touch the backend bridge, so the drawing has a single source.
+- **`site/`** is the presentation website, a separate Astro project in the same pnpm workspace.
+  It imports nothing from `src/`; what it shares with the app comes from `packages/ui`.
 - **The backend owns all state.** The frontend renders it from `get_snapshot` plus events, and
   changes it only through commands. Never duplicate backend state or logic in the frontend.
 - **The bridge is typed on both sides.** When a command, event or serialized type changes in
@@ -105,26 +107,34 @@ guessing.
   light and dark themes working.
 - Keep the UI accessible: real `<button>`s for actions, labels for every control, and respect
   `prefers-reduced-motion` for animations.
-- Icons are Font Awesome Free definitions from `@fortawesome/free-solid-svg-icons`, drawn by
-  `lib/ui/Icon.svelte`, the same set the website uses. Don't add other icon sets.
+- Icons are Font Awesome Free definitions from `@fortawesome/free-solid-svg-icons` (and
+  `free-brands-svg-icons` for logos), drawn by `Icon.svelte` from `packages/ui`, in the app and
+  on the website alike. Don't add other icon sets.
 - UI text is in English and follows the pirate theme without hurting clarity.
 
-### Next.js (the website)
+### Astro (the website)
 
-- Use the App Router with Server Components by default; add `'use client'` only to components
-  that need the browser, and keep them small.
-- The site is a static export (`output: 'export'`): no server-only features such as Server
-  Actions, rewrites, cookies or on-request image optimization. Data is read at build time.
-- Read browser APIs (`navigator`, `matchMedia`) through `useSyncExternalStore`, not by setting
-  state in an effect, so the static HTML and the first render agree.
-- Style with CSS Modules and the tokens in `site/src/app/globals.css`, which mirror the app's
-  theme. Load fonts with `next/font` and images with `next/image`.
-- Icons come from the Font Awesome Free npm packages (`@fortawesome/*-svg-icons` with
-  `FontAwesomeIcon`), bundled with the site. Never load them from a CDN, and keep the
-  attribution in the footer.
+- The site is static (`output: 'static'`): pages render to HTML at build time, and data such
+  as the latest release is read then. No server routes, adapters or on-request rendering.
+- Write sections as `.astro` components. Ship JavaScript only where the browser is needed: an
+  interactive piece is a small Svelte 5 component hydrated with a `client:*` directive (the
+  dictation demo and the download buttons today). Svelte components without one render as
+  plain HTML, as the parrots do. Props passed to an island must be serializable.
+- Read browser APIs (`navigator`, `matchMedia`) only in the browser: in `onMount`, or with
+  `MediaQuery` from `svelte/reactivity`, so the static HTML stays valid without them.
+- Environment variables are declared in the `env.schema` of `astro.config.ts` and read from
+  `astro:env/server`, never from `process.env`.
+- `compressHTML` is `true`, which keeps HTML's whitespace rules: a line break between a word
+  and a tag is a space. Don't switch back to the JSX default, which drops it.
+- Style with scoped `<style>` blocks and the tokens in `site/src/styles/global.css`, which
+  mirror the app's theme. Fonts are bundled through the `@fontsource` packages imported in
+  `layouts/Page.astro`, so the site never calls a font service.
+- Icons are bundled with the site through `Icon.svelte`. Never load them from a CDN, and keep
+  the Font Awesome attribution in the footer.
 - Motion stays gentle and always respects `prefers-reduced-motion`. Use the shared `reveal`
-  class from `globals.css` for scroll-in effects instead of new scroll scripts.
-- Lint with the ESLint CLI and `eslint-config-next` (`next lint` no longer exists).
+  class from `global.css` for scroll-in effects instead of new scroll scripts.
+- Type-check with `astro check` and lint with the ESLint CLI (`eslint-plugin-astro` and
+  `eslint-plugin-svelte`).
 - Copy is in English, plain and specific. No filler, buzzwords or claims the app can't back up.
 
 ### Dependencies

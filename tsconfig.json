@@ -18,7 +18,8 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.svelte",
-    "scripts/**/*.ts",
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.svelte",
     "vite.config.ts",
     "eslint.config.js",
     "svelte.config.js"

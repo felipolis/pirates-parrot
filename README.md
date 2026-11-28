@@ -140,11 +140,11 @@ src-tauri/            Desktop shell: windows, tray, global shortcut, clipboard a
                       the commands/events the frontend uses.
 src/                  Svelte frontend
   lib/api/            Typed bindings to the backend commands and events
-  lib/parrot/         The animated SVG mascot and its skins
   widget/             The floating parrot and its speech bubble
   settings/           The settings window
-site/                 The presentation website (Next.js), deployed to Cloudflare
-scripts/              Repository tools, such as exporting the parrots for the website
+packages/ui/          Svelte pieces shared with the website: the animated SVG
+                      mascot and its skins, the icons and the waves
+site/                 The presentation website (Astro), deployed to Cloudflare
 ```
 
 The backend owns all state. The frontend renders it from a snapshot plus events
@@ -155,21 +155,21 @@ data folder.
 
 ### Adding a parrot
 
-Skins are plain data in [`src/lib/parrot/skins.ts`](src/lib/parrot/skins.ts): a palette plus a
+Skins are plain data in [`packages/ui/src/parrot/skins.ts`](packages/ui/src/parrot/skins.ts): a palette plus a
 list of accessories (`tricorne`, `bandana`, `eyepatch`, `earring`). Add an entry and it shows up
 in the settings, and on the website the next time it is built.
 
 ### The website
 
-The presentation website in [`site/`](site) is a Next.js app exported as static files and served
-by Cloudflare Workers. It shows the app's real parrots: `pnpm run parrots` renders them from the
-Svelte component into `site/public/parrots/`, which happens automatically before `dev` and
-`build`.
+The presentation website in [`site/`](site) is an Astro site built into static files and served
+by Cloudflare Workers. It draws the app's real parrots with the same Svelte component the app
+uses, from [`packages/ui`](packages/ui). Most of the page is plain HTML; only the dictation demo
+and the download buttons run in the browser.
 
 ```sh
 cp site/.env.example site/.env.local     # set GITHUB_REPOSITORY to owner/name
-pnpm --filter pirates-parrot-site dev    # run it at http://localhost:3000
-pnpm --filter pirates-parrot-site build  # build it into site/out
+pnpm --filter pirates-parrot-site dev    # run it at http://localhost:4321
+pnpm --filter pirates-parrot-site build  # build it into site/dist
 pnpm --filter pirates-parrot-site lint && pnpm --filter pirates-parrot-site typecheck
 ```
 

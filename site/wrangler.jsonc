@@ -1,12 +1,12 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // The built site (`out/`) is served as static assets by Cloudflare Workers.
+  // The built site (`dist/`) is served as static assets by Cloudflare Workers.
   "name": "pirates-parrot",
   "compatibility_date": "2026-11-19",
   // Served at pirates-parrot.<account subdomain>.workers.dev.
   "workers_dev": true,
   "assets": {
-    "directory": "./out",
+    "directory": "./dist",
     "not_found_handling": "404-page",
   },
 }

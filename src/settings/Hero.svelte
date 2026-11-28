@@ -4,10 +4,10 @@
   engine status.
 -->
 <script lang="ts">
-  import type { Mood } from '../lib/parrot/mood';
-  import Parrot from '../lib/parrot/Parrot.svelte';
-  import type { ParrotSkin } from '../lib/parrot/skins';
-  import Waves from '../lib/ui/Waves.svelte';
+  import type { Mood } from '@pirates-parrot/ui/mood';
+  import Parrot from '@pirates-parrot/ui/Parrot.svelte';
+  import type { ParrotSkin } from '@pirates-parrot/ui/skins';
+  import Waves from '@pirates-parrot/ui/Waves.svelte';
 
   interface Props {
     skin: ParrotSkin;

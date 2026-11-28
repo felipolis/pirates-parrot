@@ -2,6 +2,7 @@
 // site is built. The release workflow rebuilds the site whenever a new version
 // is published, so the download links are always current.
 
+import { GITHUB_TOKEN } from 'astro:env/server';
 import { REPOSITORY } from './repository';
 
 export type Platform =
@@ -63,12 +64,11 @@ interface GitHubRelease {
  * failure stops the build, so a broken page is never deployed.
  */
 export async function getLatestRelease(): Promise<Release | null> {
-  const token = process.env.GITHUB_TOKEN;
   const response = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
     headers: {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
     },
   });
   if (response.status === 404) return null;

@@ -1,7 +1,9 @@
-# The repository holds two JavaScript projects: the desktop app's interface at
-# the root and the presentation website in `site/`.
+# JavaScript projects of the repository: the desktop app's interface at the
+# root, the presentation website in `site/` and the Svelte pieces both share in
+# `packages/`.
 packages:
   - site
+  - packages/*
 
 # Dependencies allowed to run install scripts. Both come with Wrangler, the
 # Cloudflare tool that deploys the website, and only fetch and check the

@@ -3,8 +3,6 @@ target
 src-tauri
 crates
 pnpm-lock.yaml
-site/.next
-site/out
-site/public/parrots
-site/next-env.d.ts
+site/dist
+site/.astro
 CHANGELOG.md
