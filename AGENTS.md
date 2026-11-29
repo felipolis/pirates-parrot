@@ -12,13 +12,18 @@ not optional:
 - **Fix root causes, never symptoms.** No workarounds, hacks, magic delays (`sleep` to "wait for
   things to settle"), retries that hide a bug, or special cases for one reported input. If the
   right fix is larger than the task, say so instead of patching around it.
+- **Measure before you claim.** Check the official documentation or the dependency's source
+  before saying something works or doesn't, and back behavior changes with a test or a
+  measurement. Say plainly what you could not verify.
 - **Never silence a tool.** Don't add `#[allow(...)]`, `eslint-disable`, `@ts-ignore`,
   `@ts-expect-error`, `as any`, `svelte-ignore` or `--no-verify` to make a check pass. Fix the
   code. If a suppression is truly justified, it needs a comment explaining why, and the change
   must call it out.
 - **Never swallow errors.** No empty `catch`, `.catch(() => {})`, `let _ =` on a `Result`, or
   `unwrap_or_default()` that hides a failure. Handle the error, propagate it, or log it with
-  context at the right level, and surface failures the user must know about in the UI.
+  context at the right level, and surface failures the user must know about in the UI. The one
+  exception is a result that cannot matter, such as a send to a channel that only closes during
+  teardown; it gets a comment saying so.
 - **No dead code or leftovers.** Delete unused functions, exports, CSS classes, theme tokens,
   dependencies and files, along with commented-out code. Don't leave `TODO`s behind; finish the
   work or say what is missing.
@@ -32,37 +37,61 @@ not optional:
 - **Write Conventional Commits.** Releases and the changelog are generated from commit messages
   (`feat:`, `fix:`, `docs:`, `refactor:`, `ci:`, `chore:`…; `!` marks a breaking change).
   Never bump versions or create release tags by hand; see _Commits and releases_ in the README.
-  Versions belong to the desktop app: commits that only touch `apps/site/` never trigger a release.
+  Versions belong to the desktop app: commits that only touch `apps/site/` never trigger a
+  release.
 
 ## Architecture rules
 
 - **`crates/parrot-core`** is the speech engine: audio capture, recognition, model download and
   installation. It must not depend on Tauri or know about windows or UI.
 - **`apps/desktop/src-tauri`** is the desktop shell: windows, tray and menus, global shortcut,
-  clipboard and paste, settings, and the commands and events the frontend uses. Window code
-  lives in `src-tauri/src/windows/`, one module per window.
+  clipboard and paste, settings, updates, and the commands and events the frontend uses. Window
+  code lives in `src-tauri/src/windows/`, one module per window.
 - **`apps/desktop/src`** is the Svelte frontend. Screens live in `widget/` and `settings/`,
   reusable pieces in `lib/ui/`, and the backend bridge in `lib/api/`.
+- **`apps/site`** is the presentation website, a separate Astro project in the same pnpm
+  workspace. It imports nothing from the desktop app; what they share lives in `packages/`.
 - **`packages/ui`** (`@pirates-parrot/ui`) holds the Svelte pieces the app and the website
   share: the mascot and its skins, `Icon` and `Waves`. They take everything through props and
   never touch the backend bridge, so the drawing has a single source.
-- **`apps/site`** is the presentation website, a separate Astro project in the same pnpm
-  workspace. It imports nothing from the desktop app; what they share comes from `packages/ui`.
+- **`packages/releases`** (`@pirates-parrot/releases`) says what each release file is and who
+  it is for. The site's download buttons and the download guide that `tools/release/` writes
+  into every release read it, so they never disagree.
 - **The repository root is only the workspace**: shared tooling (ESLint, Prettier, the base
-  `tsconfig`), the Rust workspace and the version catalog in `pnpm-workspace.yaml`. A
-  dependency used by more than one project takes its version from that catalog (`catalog:`).
+  `tsconfig`), the Rust workspace, scripts in `tools/` and the version catalog in
+  `pnpm-workspace.yaml`. A dependency used by more than one project takes its version from that
+  catalog (`catalog:`).
 - **The backend owns all state.** The frontend renders it from `get_snapshot` plus events, and
   changes it only through commands. Never duplicate backend state or logic in the frontend.
 - **The bridge is typed on both sides.** When a command, event or serialized type changes in
   Rust, update `apps/desktop/src/lib/api/types.ts`, `commands.ts` and `events.ts` in the same
   change.
-- **Privacy is a feature.** Audio and text never leave the machine. The only network access of
-  the app is the model download in `parrot-core`, verified against a pinned SHA-256. Don't add
+- **Settings survive version changes.** Every field of `Settings` has a default, so files from
+  older versions load. Choice fields fall back on their own when a value is unknown, so a
+  downgrade resets one field, not all of them. Never rename or remove a serialized value
+  without handling the old one.
+- **Privacy is a feature.** Audio and text never leave the machine. The app makes exactly two
+  kinds of network request: the model download in `parrot-core`, verified against a pinned
+  SHA-256, and the update check against GitHub Releases, which the user can turn off and which
+  only accepts signed updates. The website reads GitHub only while it is built. Don't add
   telemetry, analytics, remote fonts or any other network call, to the app or the website.
 - **No database.** Persistent state is small JSON files written atomically through
   `persistence::JsonFile`.
 - **The widget never takes focus.** Clicking the parrot must leave keyboard focus in the app the
   user is dictating into.
+
+## One design system
+
+The app, the website and the README show the same product with the same look: the theme tokens
+(the site's `global.css` mirrors the app's dark theme in `base.css`), the parrot, icons and
+waves from `packages/ui`, and the pirate voice of the copy.
+
+- When a change touches the UI of the app or the site, check whether the other one and the
+  README now disagree with it: copy that describes old behavior, a token that changed on one
+  side only, a screenshot in `docs/media/` that no longer matches. Update them in the same
+  change.
+- Change a shared token in both stylesheets. A new color goes into the app's tokens first.
+- Screenshots never show personal data: no real transcripts, names or file paths.
 
 ## Stack conventions
 
@@ -79,20 +108,29 @@ guessing.
 - Errors are typed enums built with `thiserror`, one per crate (`parrot_core::Error`,
   `AppError`). No `unwrap`/`expect` on paths that can fail at runtime; reserve them for real
   invariants and explain the invariant.
-- Never block the async runtime. Long or blocking work (model loading, downloads, finishing a
-  dictation) runs in `spawn_blocking` or on its own thread.
+- Never block the async runtime. Long or blocking work (model loading, downloads, deleting
+  files, enumerating devices, finishing a dictation) runs in `spawn_blocking` or on its own
+  thread, including inside async commands.
 - Unit tests live next to the code in a `#[cfg(test)] mod tests`. Add tests for logic that can
   be tested without hardware (layout math, parsing, state transitions).
+- The recognizer's settings in `transcriber.rs` (one continuous stream per dictation, the blank
+  penalty, the padding) were measured against real recordings; their comments say why. Change
+  them only with a new measurement, made with the `transcribe_wav` example.
 - Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/) for naming and
   public APIs.
 
 ### Tauri 2
 
 - Commands that create or show windows must be `async`; synchronous commands that do so deadlock
-  on Windows.
-- Grant the minimum permissions in `apps/desktop/src-tauri/capabilities/` and keep the CSP in
-  `tauri.conf.json` strict. Window labels must match the capability file.
+  on Windows. The same goes for event handlers (menu clicks, plugin callbacks): open windows from
+  them through the async runtime, as `windows::settings::open_soon` does.
+- Grant the minimum permissions in `apps/desktop/src-tauri/capabilities/` (today only listening
+  to events, and dragging the widget) and keep the CSP in `tauri.conf.json` strict. Window
+  labels must match the capability file.
 - Prefer official Tauri plugins over hand-written platform code.
+- Updates come from `tauri-plugin-updater` and are installed only when the user asks. Release
+  builds sign them with the key in the `TAURI_SIGNING_PRIVATE_KEY` secret, whose public half is
+  in `tauri.conf.json`. Never commit the private key.
 - The app icon comes from `apps/desktop/src-tauri/icons/icon.svg`; regenerate the platform
   icons as its header comment describes instead of editing them by hand.
 - `productName` is written with the typographic apostrophe (`Pirate’s Parrot`). The ASCII `'`
@@ -105,15 +143,17 @@ guessing.
 - Prefer `$derived` over `$effect`. Every `$effect` that starts a timer, listener or
   subscription returns its cleanup.
 - TypeScript is strict; type everything that crosses the bridge.
-- Styles are scoped to their component and use the theme tokens in
-  `apps/desktop/src/styles/base.css` (colors, fonts, radii) instead of new hard-coded values;
-  add a token when a new color is needed. Only illustration details, such as the mascot's eyes,
-  keep fixed colors. Keep both light and dark themes working.
-- Keep the UI accessible: real `<button>`s for actions, labels for every control, and respect
-  `prefers-reduced-motion` for animations.
+- Styles are scoped to their component and use the theme tokens instead of new hard-coded
+  values; add a token when a new color is needed. Only illustration details, such as the
+  mascot's eyes, keep fixed colors. Keep both light and dark themes of the app working.
+- Keep the UI accessible: real `<button>`s for actions, labels for every control, live regions
+  only for what is worth announcing, and respect `prefers-reduced-motion` for animations and
+  transitions.
 - Icons are Font Awesome Free definitions from `@fortawesome/free-solid-svg-icons` (and
   `free-brands-svg-icons` for logos), drawn by `Icon.svelte` from `packages/ui`, in the app and
   on the website alike. Don't add other icon sets.
+- Logic that can be tested without a browser or the app, such as `packages/releases`, has
+  Vitest tests next to the code (`*.test.ts`), run by `pnpm test`.
 - UI text is in English and follows the pirate theme without hurting clarity.
 
 ### Astro (the website)
@@ -130,9 +170,9 @@ guessing.
   `astro:env/server`, never from `process.env`.
 - `compressHTML` is `true`, which keeps HTML's whitespace rules: a line break between a word
   and a tag is a space. Don't switch back to the JSX default, which drops it.
-- Style with scoped `<style>` blocks and the tokens in `apps/site/src/styles/global.css`, which
-  mirror the app's theme. Fonts are bundled through the `@fontsource` packages imported in
-  `layouts/Page.astro`, so the site never calls a font service.
+- Style with scoped `<style>` blocks and the tokens in `apps/site/src/styles/global.css`.
+  Fonts are bundled through the `@fontsource` packages imported in `layouts/Page.astro`, so the
+  site never calls a font service.
 - Icons are bundled with the site through `Icon.svelte`. Never load them from a CDN, and keep
   the Font Awesome attribution in the footer.
 - Motion stays gentle and always respects `prefers-reduced-motion`. Use the shared `reveal`
@@ -159,14 +199,18 @@ cargo test --workspace
 pnpm format:check
 pnpm lint
 pnpm check
+pnpm test
+pnpm --filter @pirates-parrot/desktop build
 pnpm --filter @pirates-parrot/site build
 ```
 
 Then:
 
-- For anything visible, run the app with `pnpm dev` and confirm the change works,
-  including error states, in both the widget and the settings window when relevant. For the
-  website, check it with `pnpm --filter @pirates-parrot/site dev` at desktop and phone widths.
+- For anything visible, run the app with `pnpm dev` and confirm the change works, including
+  error states, in both the widget and the settings window when relevant. For the website,
+  check it with `pnpm --filter @pirates-parrot/site dev` at desktop and phone widths.
+- Apply _One design system_ above: update the site, the README and its screenshots when the
+  change shows there.
 - Update [README.md](README.md) when behavior, setup or commands change.
 - Report honestly what was verified and what was not (for example macOS and Linux, which may
   not be testable locally).
