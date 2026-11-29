@@ -46,7 +46,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      # Only downloaded crates are cached, not `target/`: sherpa-onnx's build
+      # script unpacks its native libraries into `target/sherpa-onnx-prebuilt/`,
+      # which the cache empties before saving, and a restored build then finds
+      # the empty folder and fails to link.
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: false
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace

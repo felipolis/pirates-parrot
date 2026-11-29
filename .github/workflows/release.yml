@@ -78,10 +78,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      # Only downloaded crates are cached, not `target/`: see the same step in
+      # ci.yml for why a restored `target/` breaks the sherpa-onnx link.
       - uses: Swatinem/rust-cache@v2
         with:
-          # Both macOS builds run on the same runner image; keep their caches apart.
-          key: ${{ matrix.name }}
+          cache-targets: false
       - run: pnpm install --frozen-lockfile
       - uses: tauri-apps/tauri-action@v1
         env:
