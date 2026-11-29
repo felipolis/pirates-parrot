@@ -1,16 +1,18 @@
 import { getSnapshot } from './api/commands';
 import { onEvent } from './api/events';
-import type { DictationPhase, EngineStatus, Settings } from './api/types';
+import type { AvailableUpdate, DictationPhase, EngineStatus, Settings } from './api/types';
 
 /**
- * The backend state every window mirrors: settings, speech model status and
- * dictation phase. Kept current by backend events.
+ * The backend state every window mirrors: settings, speech model status,
+ * dictation phase and any newer version. Kept current by backend events.
  */
 export class AppState {
   settings = $state<Settings | null>(null);
   engine = $state<EngineStatus>({ state: 'loading' });
   phase = $state<DictationPhase>('idle');
   shortcutProblem = $state<string | null>(null);
+  update = $state<AvailableUpdate | null>(null);
+  version = $state('');
 
   /**
    * Subscribes to backend updates, then loads the current state. Subscribing
@@ -23,6 +25,7 @@ export class AppState {
       onEvent('dictation-phase', (phase) => (this.phase = phase)),
       onEvent('settings-changed', (settings) => (this.settings = settings)),
       onEvent('shortcut-problem', (problem) => (this.shortcutProblem = problem)),
+      onEvent('update-available', (update) => (this.update = update)),
     ]);
     const disconnect = () => unlisteners.forEach((unlisten) => unlisten());
 
@@ -32,6 +35,8 @@ export class AppState {
       this.engine = snapshot.engine;
       this.phase = snapshot.phase;
       this.shortcutProblem = snapshot.shortcutProblem;
+      this.update = snapshot.update;
+      this.version = snapshot.version;
     } catch (error) {
       disconnect();
       throw error;

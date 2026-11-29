@@ -1,0 +1,129 @@
+---
+// The settings window as it really looks, one tab at a time. The pictures are
+// screenshots of the app's settings panel; retake them when it changes.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import listening from '../assets/inside/listening.webp';
+import model from '../assets/inside/model.webp';
+import shortcut from '../assets/inside/shortcut.webp';
+import Section from './Section.astro';
+
+const VIEWS: { title: string; text: string; image: ImageMetadata; alt: string }[] = [
+  {
+    title: 'Choose its ears',
+    text: 'One speech model in three cuts: Fast shows words almost as you say them, Accurate waits about a second to get them right, Balanced sits between. Switch whenever you like.',
+    image: model,
+    alt: 'The Model tab of the settings, with the Fast, Balanced and Accurate models.',
+  },
+  {
+    title: 'It knows the tongue',
+    text: 'Leave the language on automatic and speak English, Portuguese, Spanish or any of the others: the parrot works out which one, punctuation included. Pick a microphone or let it use your system’s.',
+    image: listening,
+    alt: 'The Listening tab of the settings, with the language and microphone choices.',
+  },
+  {
+    title: 'Your shortcut, your way',
+    text: 'Press once to start and again to stop, or hold the keys while you talk. When you finish, the text lands where you were typing, or waits on the clipboard if you prefer.',
+    image: shortcut,
+    alt: 'The Shortcut tab of the settings, with the shortcut and what happens with the text.',
+  },
+];
+---
+
+<Section
+  id="inside"
+  title="A look inside"
+  intro="Everything is set in one small window, and every change is saved the moment you make it."
+>
+  <div class="views">
+    {VIEWS.map(({ title, text, image, alt }) => (
+      <article class="view reveal">
+        <figure class="window">
+          <span class="bar" aria-hidden="true" />
+          <Image
+            src={image}
+            alt={alt}
+            widths={[480, 640, 960]}
+            sizes="(min-width: 860px) 480px, 92vw"
+          />
+        </figure>
+        <div class="copy">
+          <h3 class="title">{title}</h3>
+          <p class="text">{text}</p>
+        </div>
+      </article>
+    ))}
+  </div>
+</Section>
+
+<style>
+  .views {
+    display: grid;
+    gap: clamp(48px, 7vw, 88px);
+  }
+
+  .view {
+    display: grid;
+    align-items: center;
+    gap: 28px 56px;
+  }
+
+  @media (min-width: 860px) {
+    .view {
+      grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+    }
+
+    /* Every other view puts its picture on the right. */
+    .view:nth-child(even) .window {
+      order: 1;
+    }
+  }
+
+  /* A desktop window: a slim title bar over the screenshot. */
+  .window {
+    overflow: hidden;
+    margin: 0;
+    border: 1px solid var(--terminal-line);
+    border-radius: 12px;
+    background: var(--terminal);
+    box-shadow: 0 30px 60px rgb(0 0 0 / 45%);
+    transform: rotate(-0.6deg);
+  }
+
+  .view:nth-child(even) .window {
+    transform: rotate(0.6deg);
+  }
+
+  .bar {
+    display: block;
+    height: 26px;
+    border-bottom: 1px solid var(--terminal-line);
+    /* The three window buttons. */
+    background:
+      radial-gradient(circle at 16px 50%, var(--terminal-button) 4px, transparent 4.5px),
+      radial-gradient(circle at 30px 50%, var(--terminal-button) 4px, transparent 4.5px),
+      radial-gradient(circle at 44px 50%, var(--terminal-button) 4px, transparent 4.5px);
+  }
+
+  .window :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .copy {
+    display: grid;
+    gap: 12px;
+    max-width: 480px;
+  }
+
+  .title {
+    color: var(--brass-light);
+    font-size: clamp(26px, 3vw, 32px);
+  }
+
+  .text {
+    color: var(--foam-soft);
+    font-size: 18px;
+  }
+</style>

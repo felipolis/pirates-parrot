@@ -1,6 +1,6 @@
 /*
-  The desktop app's night-at-sea theme (src/styles/base.css at the repository
-  root): ink-dark water, parchment, brass, wood and scarlet wax.
+  The desktop app's night-at-sea theme (apps/desktop/src/styles/base.css, in
+  its dark mode): ink-dark water, parchment, brass, wood and scarlet wax.
 */
 
 :root {
@@ -27,17 +27,17 @@
   --wax-text: #fbe9dc;
   --kelp: #3f7a3b;
   --wood-light: #7a4f2c;
-  --wood-dark: #4a2f1a;
+  --wood-dark: #5c3a20;
 
   --terminal: #0b1820;
   --terminal-line: #1d3442;
   --terminal-button: #4a5d66;
 
   /* The desktop app's typefaces, bundled by `layouts/Page.astro`. */
-  --font-body: 'Nunito Variable', system-ui, sans-serif;
+  --font-body: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
   --font-print: 'IM Fell English', Georgia, serif;
   --font-print-caps: 'IM Fell English SC', Georgia, serif;
-  --font-flag: 'Pirata One', Georgia, serif;
+  --font-flag: 'Pirata One', 'IM Fell English', Georgia, serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
 
   --page-width: 1180px;

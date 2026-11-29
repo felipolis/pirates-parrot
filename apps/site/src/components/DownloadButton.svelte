@@ -8,7 +8,8 @@
   import { faDownload } from '@fortawesome/free-solid-svg-icons';
   import Icon from '@pirates-parrot/ui/Icon.svelte';
   import { onMount, type Snippet } from 'svelte';
-  import type { Download, Platform, Release } from '../lib/release';
+  import { formatSize, type Installer, type Platform } from '@pirates-parrot/releases';
+  import type { Release } from '../lib/release';
   import { detectVisitorOs, type OperatingSystem } from '../lib/visitor-os';
 
   interface Props {
@@ -48,18 +49,14 @@
     os = detectVisitorOs();
   });
 
-  function findDownload(platform: Platform): Download | undefined {
-    return release?.downloads.find((download) => download.platform === platform);
-  }
-
-  function formatMegabytes(bytes: number): string {
-    return `${Math.round(bytes / 1_000_000)} MB`;
+  function findInstaller(platform: Platform): Installer | undefined {
+    return release?.installers.find((installer) => installer.platform === platform);
   }
 
   const offer = $derived(os ? OFFERS[os] : null);
-  const main = $derived(offer ? findDownload(offer.main) : undefined);
+  const main = $derived(offer ? findInstaller(offer.main) : undefined);
   const others = $derived(
-    (offer?.others ?? []).flatMap((platform) => findDownload(platform) ?? []),
+    (offer?.others ?? []).flatMap((platform) => findInstaller(platform) ?? []),
   );
 </script>
 
@@ -74,9 +71,9 @@
     </div>
     <p class="meta">
       Version {release.version}
-      {#if main}· {formatMegabytes(main.sizeBytes)}{/if}
-      {#each others as download (download.platform)}
-        · <a href={download.url}>{download.label}</a>
+      {#if main}· {formatSize(main.size)}{/if}
+      {#each others as installer (installer.platform)}
+        · <a href={installer.url}>{installer.label}</a>
       {/each}
       · <a href={release.url}>All platforms</a>
     </p>

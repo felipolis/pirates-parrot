@@ -14,7 +14,8 @@ export function detectVisitorOs(): OperatingSystem | null {
 
   const platform = userAgentData?.platform ?? userAgent;
   if (/Win/i.test(platform)) return 'windows';
-  if (/Mac/i.test(platform)) return 'macos';
+  // iPads present themselves as Macs; unlike Macs, they have a touch screen.
+  if (/Mac/i.test(platform)) return navigator.maxTouchPoints > 1 ? null : 'macos';
   if (/Linux|X11/i.test(platform)) return 'linux';
   return null;
 }

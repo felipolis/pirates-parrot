@@ -8,6 +8,10 @@
   Talk to your terminal. A parrot writes it down.
 </p>
 
+<p align="center">
+  <img src="docs/media/hero.webp" width="860" alt="A terminal with a dictated prompt, and the parrot in the corner with its speech bubble saying Pasted!" />
+</p>
+
 Pirate's Parrot is a small desktop widget that turns your voice into text **in real time,
 entirely on your computer**. Press a shortcut (or click the parrot), say what you want, and the
 words appear as you speak. When you stop, the text is pasted into whatever you were typing in:
@@ -19,10 +23,12 @@ a terminal running Claude Code or Codex, a chat box, an editor.
 - **Multilingual.** English, Portuguese, Spanish, French, German, Japanese and more, with
   automatic language detection, punctuation and capitalization.
 - **Pick your crewmate.** Captain Scarlet, Blue Jack, Cabin Boy, Old Salt and Phantom Polly.
+- **Keeps itself current.** It tells you when a new version is out and installs it when you say so.
 
 ## Download
 
-Grab the installer for your system from the [latest release](../../releases/latest):
+Grab the installer for your system from the [latest release](../../releases/latest). Its notes
+start with a table that says which file is yours:
 
 | System                | File                                                    |
 | --------------------- | ------------------------------------------------------- |
@@ -67,14 +73,17 @@ which is what makes real-time transcription possible on an ordinary laptop: abou
 faster than real time on a modern CPU, no GPU required.
 
 The model (about 475 MB) is downloaded once, from the settings window, from the official
-sherpa-onnx release and verified against a pinned SHA-256 checksum. Three variants trade latency for
-accuracy:
+sherpa-onnx release and verified against a pinned SHA-256 checksum. Three variants trade latency
+for accuracy:
 
 | Variant  | Chunk  | Best for                                 |
 | -------- | ------ | ---------------------------------------- |
 | Fast     | 160 ms | Seeing words the instant you say them    |
 | Balanced | 560 ms | Everyday use (default)                   |
 | Accurate | 1.12 s | Long dictations where every word matters |
+
+Besides that download, the only thing the app asks the internet is whether a new version is out
+(see [Updates](#updates)). What you say, and the text it becomes, never leave your computer.
 
 ## Using it
 
@@ -92,6 +101,21 @@ up while it listens to you, then goes away again.
 
 > **Tip:** automatic language detection produces the best punctuation. Pick a fixed language only
 > if detection guesses wrong for you.
+
+<table>
+  <tr>
+    <td><img src="docs/media/settings-model.webp" alt="The Model tab of the settings: Fast, Balanced and Accurate." /></td>
+    <td><img src="docs/media/settings-crew.webp" alt="The Crew tab of the settings: the five parrots to choose from." /></td>
+  </tr>
+</table>
+
+### Updates
+
+A few times a day Pirate's Parrot asks GitHub whether a new version is out. When one is, the
+parrot's right-click menu, the tray menu and the _About_ tab of the settings offer to install it;
+nothing is installed until you click. Updates are signed, and the app refuses any that are not
+signed with the project's key. To stop the checks, choose _Only when I ask_ in the _About_ tab
+and use _Check now_ whenever you like.
 
 ## Development
 
@@ -117,7 +141,8 @@ pnpm build            # build optimized installers into target/release/bundle
 
 cargo test --workspace                                   # Rust tests
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lints
-pnpm check && pnpm lint && pnpm format:check             # app, website and shared UI
+pnpm check && pnpm lint && pnpm format:check             # app, website and shared code
+pnpm test                                                # TypeScript tests
 ```
 
 You don't need to build an installer to try your changes. Keep `pnpm dev` running while you
@@ -143,15 +168,21 @@ apps/
     src-tauri/        Desktop shell: windows, tray, global shortcut, clipboard and
                       the commands/events the interface uses
   site/               The presentation website (Astro), deployed to Cloudflare
-packages/ui/          Svelte pieces the app and the website share: the animated
+packages/
+  ui/                 Svelte pieces the app and the website share: the animated
                       SVG mascot and its skins, the icons and the waves
+  releases/           What each release file is and who it is for, read by the
+                      website and by the release workflow
 crates/parrot-core/   Speech engine: microphone capture, streaming recognition,
                       model download and installation. No UI code.
+tools/release/        Script the release workflow runs to write the download guide
+docs/media/           Screenshots used in this README
 ```
 
 The backend owns all state. The frontend renders it from a snapshot plus events
 (`engine-status`, `dictation-phase`, `transcript`, `level`, `dictation-result`,
-`settings-changed`, `shortcut-problem`), and changes it only through commands. Settings and
+`settings-changed`, `shortcut-problem`, `update-available`), and changes it only through
+commands. Settings and
 the widget's position live in small JSON files in the OS config folder; models in the OS local
 data folder.
 
@@ -166,7 +197,9 @@ and it shows up in the settings, and on the website the next time it is built.
 The presentation website in [`apps/site/`](apps/site) is an Astro site built into static files
 and served by Cloudflare Workers. It draws the app's real parrots with the same Svelte component
 the app uses, from [`packages/ui`](packages/ui). Most of the page is plain HTML; only the
-dictation demo and the download buttons run in the browser.
+dictation demo and the download buttons run in the browser. Its _A look inside_ section shows
+screenshots of the settings in `apps/site/src/assets/inside/`; retake them when the settings
+change.
 
 ```sh
 cp apps/site/.env.example apps/site/.env.local   # set GITHUB_REPOSITORY to owner/name
@@ -199,12 +232,22 @@ Releases are automated by [release-please](https://github.com/googleapis/release
    the version in `package.json`, `Cargo.toml` and `Cargo.lock` and adds the changes to
    [`CHANGELOG.md`](CHANGELOG.md).
 2. Merge it when you want to ship. The workflow then builds the installers for Windows, macOS
-   (Apple silicon and Intel) and Linux, publishes the release with them attached, and
-   redeploys the website so its download buttons offer the new version.
+   (Apple silicon and Intel) and Linux and attaches them with the signed update bundles. It
+   checks that the update manifest (`latest.json`) covers every platform, writes a "Which file
+   do I download?" table at the top of the notes, publishes the release, and redeploys the
+   website so its download buttons offer the new version.
 
 Never edit the version numbers or create release tags by hand. The repository needs _Settings →
 Actions → General → Allow GitHub Actions to create and approve pull requests_ turned on for
 release-please to open its pull request.
+
+Update bundles are signed so installed copies can trust them. The key pair was created once
+with `pnpm tauri signer generate --ci -p "" -w ~/.tauri/pirates-parrot.key`; its public half is
+`plugins.updater.pubkey` in [`tauri.conf.json`](apps/desktop/src-tauri/tauri.conf.json), and
+the contents of the private key file are the repository secret `TAURI_SIGNING_PRIVATE_KEY`. A
+key protected by a password also needs `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Keep a backup of
+the private key: without it, installed copies can no longer update themselves. The optional
+repository variable `SITE_URL` adds a link to the website in the download guide.
 
 ## Troubleshooting
 

@@ -7,6 +7,7 @@ use tauri::{AppHandle, Emitter};
 use crate::dictation::DictationPhase;
 use crate::engine::EngineStatus;
 use crate::settings::Settings;
+use crate::updates::AvailableUpdate;
 
 pub const ENGINE_STATUS: &str = "engine-status";
 pub const DICTATION_PHASE: &str = "dictation-phase";
@@ -15,6 +16,7 @@ pub const LEVEL: &str = "level";
 pub const DICTATION_RESULT: &str = "dictation-result";
 pub const SETTINGS_CHANGED: &str = "settings-changed";
 pub const SHORTCUT_PROBLEM: &str = "shortcut-problem";
+pub const UPDATE_AVAILABLE: &str = "update-available";
 
 /// How a dictation ended.
 #[derive(Debug, Clone, Serialize)]
@@ -67,4 +69,8 @@ pub fn settings_changed(app: &AppHandle, settings: &Settings) {
 /// Why the shortcut cannot be registered, or `None` once it works again.
 pub fn shortcut_problem(app: &AppHandle, problem: Option<&str>) {
     emit(app, SHORTCUT_PROBLEM, problem);
+}
+
+pub fn update_available(app: &AppHandle, update: &AvailableUpdate) {
+    emit(app, UPDATE_AVAILABLE, update);
 }

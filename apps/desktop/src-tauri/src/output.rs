@@ -24,6 +24,15 @@ pub fn deliver(app: &AppHandle, text: &str, mode: OutputMode) -> Result<bool, Ap
     }
 }
 
+/// The key that pastes together with the modifier. Windows takes the `V`
+/// virtual key, which apps read as the paste shortcut on every layout; looking
+/// up the letter "v" instead fails on layouts without it (Russian, Greek…),
+/// and enigo then types the letter rather than pasting.
+#[cfg(target_os = "windows")]
+const PASTE_KEY: Key = Key::V;
+#[cfg(not(target_os = "windows"))]
+const PASTE_KEY: Key = Key::Unicode('v');
+
 fn send_paste_shortcut() -> Result<(), Box<dyn std::error::Error>> {
     let modifier = if cfg!(target_os = "macos") {
         Key::Meta
@@ -32,7 +41,7 @@ fn send_paste_shortcut() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut enigo = Enigo::new(&enigo::Settings::default())?;
     enigo.key(modifier, Direction::Press)?;
-    let pasted = enigo.key(Key::Unicode('v'), Direction::Click);
+    let pasted = enigo.key(PASTE_KEY, Direction::Click);
     // Always release the modifier, even if the paste key failed, so it is
     // never left stuck down.
     enigo.key(modifier, Direction::Release)?;

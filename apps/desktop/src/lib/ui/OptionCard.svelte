@@ -126,4 +126,10 @@
   .extra {
     padding: 0 16px 14px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .option {
+      transition: none;
+    }
+  }
 </style>

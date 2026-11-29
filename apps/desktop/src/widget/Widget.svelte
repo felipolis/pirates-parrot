@@ -180,7 +180,7 @@
     if (distance < DRAG_THRESHOLD) return;
     pressPoint = null;
     dragged = true;
-    void getCurrentWindow().startDragging();
+    getCurrentWindow().startDragging().catch(showFailure);
   }
 
   function onParrotClick() {
@@ -189,7 +189,9 @@
       dragged = false;
       return;
     }
-    (ready ? toggleDictation() : openSettings()).catch(showFailure);
+    // A dictation under way is always the click's business, even while the
+    // engine reloads after a model switch in the settings.
+    (ready || app.phase !== 'idle' ? toggleDictation() : openSettings()).catch(showFailure);
   }
 
   function onParrotContextMenu(event: MouseEvent) {
@@ -198,9 +200,10 @@
   }
 
   function parrotHint(): string {
+    if (app.phase === 'listening') return 'Click to finish';
     switch (app.engine.state) {
       case 'ready':
-        return app.phase === 'listening' ? 'Click to finish' : 'Click to start talking';
+        return 'Click to start talking';
       case 'installing':
         return 'Downloading the speech model…';
       case 'loading':

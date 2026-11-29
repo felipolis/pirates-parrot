@@ -20,6 +20,7 @@
     "@fortawesome/fontawesome-common-types": "catalog:",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@pirates-parrot/releases": "workspace:*",
     "@pirates-parrot/ui": "workspace:*",
     "astro": "^7.4.13",
     "svelte": "catalog:"

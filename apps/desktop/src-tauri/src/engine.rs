@@ -49,6 +49,9 @@ struct Inner {
     status: EngineStatus,
     transcriber: Option<Arc<Transcriber>>,
     install: Option<InstallJob>,
+    /// The user asked to download the active model while a cancelled download
+    /// of another one was still stopping; it starts as soon as that one has.
+    install_queued: bool,
     /// Bumped whenever the active model changes, so a load or install that
     /// finishes after the user switched models does not clobber the new state.
     generation: u64,
@@ -71,6 +74,7 @@ impl Engine {
                 status: EngineStatus::NotInstalled,
                 transcriber: None,
                 install: None,
+                install_queued: false,
                 generation: 0,
             }),
         }
@@ -109,6 +113,7 @@ impl Engine {
         inner.active = model;
         inner.generation += 1;
         inner.transcriber = None;
+        inner.install_queued = false;
 
         if let Some(job) = &inner.install {
             let resumed = job.model == model;
@@ -133,22 +138,33 @@ impl Engine {
     /// Downloads and installs the active model, then loads it.
     pub fn install_active(&self, app: &AppHandle) -> Result<(), AppError> {
         let mut inner = self.lock();
-        if inner.install.is_some() {
-            return Err(AppError::InstallInProgress);
+        match &inner.install {
+            Some(job) if job.model == inner.active => Err(AppError::InstallInProgress),
+            Some(_) => {
+                // Only one download runs at a time; the other one was cancelled
+                // when the user switched models and is about to stop.
+                inner.install_queued = true;
+                let progress = initial_progress(inner.active);
+                set_status(app, &mut inner, EngineStatus::Installing { progress });
+                Ok(())
+            }
+            None => {
+                self.start_install(app, &mut inner);
+                Ok(())
+            }
         }
+    }
+
+    fn start_install(&self, app: &AppHandle, inner: &mut Inner) {
         let model = inner.active;
         let cancel = Arc::new(AtomicBool::new(false));
-        let progress = InstallProgress::Downloading {
-            downloaded: 0,
-            total: model.spec().archive_size,
-        };
+        let progress = initial_progress(model);
         inner.install = Some(InstallJob {
             model,
             cancel: Arc::clone(&cancel),
             progress,
         });
-        set_status(app, &mut inner, EngineStatus::Installing { progress });
-        drop(inner);
+        set_status(app, inner, EngineStatus::Installing { progress });
 
         let app = app.clone();
         spawn_blocking(move || {
@@ -158,22 +174,27 @@ impl Engine {
             });
             engine.finish_install(&app, model, result);
         });
-        Ok(())
     }
 
-    pub fn cancel_install(&self) {
-        if let Some(job) = &self.lock().install {
+    /// Stops the download of the active model, or drops it from the queue.
+    pub fn cancel_install(&self, app: &AppHandle) {
+        let mut inner = self.lock();
+        if inner.install_queued {
+            inner.install_queued = false;
+            set_status(app, &mut inner, EngineStatus::NotInstalled);
+        } else if let Some(job) = &inner.install {
             job.cancel.store(true, Ordering::Relaxed);
         }
     }
 
     /// Deletes a model that is not in use.
     pub fn remove(&self, model: ModelId) -> Result<(), AppError> {
+        // The lock is held while deleting, so the model cannot be switched to
+        // and start loading from files that are going away.
         let inner = self.lock();
         if inner.active == model || inner.install.as_ref().is_some_and(|job| job.model == model) {
             return Err(AppError::ModelInUse);
         }
-        drop(inner);
         Ok(self.store.remove(model)?)
     }
 
@@ -250,12 +271,24 @@ impl Engine {
                 }
             }
         }
+
+        if std::mem::take(&mut inner.install_queued) {
+            self.start_install(app, &mut inner);
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
         // Every critical section leaves `Inner` consistent before any call
         // that could panic, so a poisoned lock still holds valid state.
         self.inner.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Progress shown the moment a download of `model` is asked for.
+fn initial_progress(model: ModelId) -> InstallProgress {
+    InstallProgress::Downloading {
+        downloaded: 0,
+        total: model.spec().archive_size,
     }
 }
 

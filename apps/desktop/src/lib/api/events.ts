@@ -1,7 +1,13 @@
 // Typed subscriptions to the events emitted by `src-tauri/src/events.rs`.
 
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { DictationPhase, DictationResult, EngineStatus, Settings } from './types';
+import type {
+  AvailableUpdate,
+  DictationPhase,
+  DictationResult,
+  EngineStatus,
+  Settings,
+} from './types';
 
 interface EventPayloads {
   'engine-status': EngineStatus;
@@ -12,6 +18,7 @@ interface EventPayloads {
   'settings-changed': Settings;
   /** Why the shortcut cannot be registered, or `null` once it works again. */
   'shortcut-problem': string | null;
+  'update-available': AvailableUpdate;
 }
 
 export type BackendEvent = keyof EventPayloads;

@@ -1,5 +1,6 @@
 # JavaScript projects of the repository: the desktop app and the presentation
-# website in `apps/`, and the Svelte pieces both share in `packages/`.
+# website in `apps/`, and what they share in `packages/`: the Svelte pieces
+# and the description of each release file.
 packages:
   - apps/*
   - packages/*
@@ -13,9 +14,11 @@ catalog:
   '@fontsource/pirata-one': ^5.3.0
   '@fortawesome/fontawesome-common-types': ^7.3.1
   '@fortawesome/free-solid-svg-icons': ^7.3.1
+  '@types/node': ^26.6.6
   svelte: ^5.56.3
   svelte-check: ^4.6.0
   typescript: ~6.0.3
+  vitest: ^5.1.2
 
 # Dependencies allowed to run install scripts. Both come with Wrangler, the
 # Cloudflare tool that deploys the website, and only fetch and check the

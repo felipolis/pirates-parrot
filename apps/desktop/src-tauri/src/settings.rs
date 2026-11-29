@@ -1,7 +1,7 @@
 //! User preferences and the file they are saved in.
 
 use parrot_core::{Language, ModelId};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::persistence::JsonFile;
 
@@ -11,20 +11,42 @@ pub type SettingsFile = JsonFile<Settings>;
 /// User preferences, edited in the settings window.
 ///
 /// Every field has a default, so settings files written by older versions
-/// keep loading after new fields are added.
+/// keep loading after new fields are added. A choice this version does not
+/// know, written by an older or newer one, resets only its own field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     /// Global shortcut in Tauri accelerator syntax, e.g. `CommandOrControl+Shift+Space`.
     pub shortcut: String,
+    #[serde(deserialize_with = "or_default")]
     pub shortcut_mode: ShortcutMode,
+    #[serde(deserialize_with = "or_default")]
     pub language: Language,
+    #[serde(deserialize_with = "or_default")]
     pub model: ModelId,
     /// Microphone identifier, or `None` for the system default.
     pub microphone: Option<String>,
+    #[serde(deserialize_with = "or_default")]
     pub output: OutputMode,
     /// Identifier of the parrot skin shown in the widget.
     pub parrot: String,
+    /// Whether to look for a newer version on GitHub a few times a day.
+    pub check_for_updates: bool,
+}
+
+/// Reads one choice, or falls back to the type's default when the saved value
+/// is not one this version knows, such as a model a newer version added. Only
+/// for types whose default is also the setting's default.
+fn or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(T::deserialize(value).unwrap_or_else(|error| {
+        log::warn!("a saved setting was not understood and was reset: {error}");
+        T::default()
+    }))
 }
 
 impl Default for Settings {
@@ -37,6 +59,7 @@ impl Default for Settings {
             microphone: None,
             output: OutputMode::default(),
             parrot: "captain-scarlet".to_owned(),
+            check_for_updates: true,
         }
     }
 }
@@ -73,6 +96,19 @@ mod tests {
 
         assert_eq!(settings.shortcut_mode, ShortcutMode::Hold);
         assert_eq!(settings.shortcut, Settings::default().shortcut);
+        assert!(settings.check_for_updates);
+    }
+
+    #[test]
+    fn an_unknown_value_resets_only_its_own_field() {
+        let settings: Settings = serde_json::from_str(
+            r#"{ "model": "whisper-giant", "shortcutMode": "hold", "parrot": "blue-jack" }"#,
+        )
+        .unwrap();
+
+        assert_eq!(settings.model, ModelId::default());
+        assert_eq!(settings.shortcut_mode, ShortcutMode::Hold);
+        assert_eq!(settings.parrot, "blue-jack");
     }
 
     #[test]

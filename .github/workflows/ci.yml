@@ -24,6 +24,9 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm check
+      - run: pnpm test
+      # The bundle the release builds; type checks alone miss broken imports.
+      - run: pnpm --filter @pirates-parrot/desktop build
 
   rust:
     name: Rust checks (${{ matrix.os }})

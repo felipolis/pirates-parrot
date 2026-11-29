@@ -3,14 +3,16 @@
 
   interface Props {
     variant?: 'primary' | 'secondary' | 'link';
+    /** Greys the button out while the work it starts is under way. */
+    disabled?: boolean;
     onclick: () => void;
     children: Snippet;
   }
 
-  let { variant = 'secondary', onclick, children }: Props = $props();
+  let { variant = 'secondary', disabled = false, onclick, children }: Props = $props();
 </script>
 
-<button class={variant} {onclick}>{@render children()}</button>
+<button class={variant} {disabled} {onclick}>{@render children()}</button>
 
 <style>
   button {
@@ -24,8 +26,13 @@
       background-color 120ms ease;
   }
 
-  button:active {
+  button:active:not(:disabled) {
     transform: translateY(1px);
+  }
+
+  button:disabled {
+    cursor: progress;
+    opacity: 0.6;
   }
 
   .primary {
@@ -34,7 +41,7 @@
     color: var(--parchment-light);
   }
 
-  .primary:hover {
+  .primary:hover:not(:disabled) {
     background: var(--teal-ink-dark);
   }
 
@@ -43,7 +50,7 @@
     color: var(--ink);
   }
 
-  .secondary:hover {
+  .secondary:hover:not(:disabled) {
     background: var(--parchment-light);
   }
 
@@ -54,5 +61,11 @@
     color: var(--scarlet);
     font-size: 12px;
     text-decoration: underline;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none;
+    }
   }
 </style>

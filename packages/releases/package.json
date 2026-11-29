@@ -1,0 +1,19 @@
+{
+  "name": "@pirates-parrot/releases",
+  "version": "0.0.0",
+  "description": "What each file of a Pirate's Parrot release is and who it is for, shared by the website and the release workflow.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

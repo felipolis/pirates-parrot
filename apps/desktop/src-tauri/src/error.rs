@@ -15,7 +15,7 @@ pub enum AppError {
     #[error("a model download is already in progress")]
     InstallInProgress,
 
-    #[error("the model in use cannot be removed; switch to another model first")]
+    #[error("a model that is selected or downloading cannot be removed")]
     ModelInUse,
 
     #[error("\"{0}\" is not a valid shortcut")]
@@ -30,8 +30,14 @@ pub enum AppError {
     #[error("no screen is available to show the widget")]
     NoScreen,
 
-    #[error("could not paste into the active window: {0}")]
+    #[error("could not paste into the active window ({0}); the text is on the clipboard")]
     Paste(String),
+
+    #[error("there is no newer version to install")]
+    NoUpdate,
+
+    #[error(transparent)]
+    Updater(#[from] tauri_plugin_updater::Error),
 
     #[error(transparent)]
     Tauri(#[from] tauri::Error),

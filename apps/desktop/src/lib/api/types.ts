@@ -22,6 +22,8 @@ export interface Settings {
   output: OutputMode;
   /** Parrot skin identifier. */
   parrot: string;
+  /** Whether to look for a newer version on GitHub a few times a day. */
+  checkForUpdates: boolean;
 }
 
 export type InstallProgress =
@@ -46,6 +48,15 @@ export interface Snapshot {
   engine: EngineStatus;
   phase: DictationPhase;
   shortcutProblem: string | null;
+  /** The newer version found so far, if any. */
+  update: AvailableUpdate | null;
+  /** The version of the running app. */
+  version: string;
+}
+
+/** A newer version of the app, ready to install. */
+export interface AvailableUpdate {
+  version: string;
 }
 
 export interface ModelInfo {

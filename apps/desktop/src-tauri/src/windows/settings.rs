@@ -14,6 +14,18 @@ const LABEL: &str = "settings";
 const SEA_AT_NIGHT: Color = Color(7, 18, 28, 255);
 const SEA_BY_DAY: Color = Color(27, 87, 99, 255);
 
+/// Opens the settings window from an event handler, such as a menu click.
+/// Building a window inside one can deadlock on Windows, so the work moves to
+/// the async runtime.
+pub fn open_soon(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = open(&app) {
+            log::error!("could not open settings: {error}");
+        }
+    });
+}
+
 /// Shows the settings window, creating it on first use.
 pub fn open(app: &AppHandle) -> Result<(), AppError> {
     if let Some(window) = app.get_webview_window(LABEL) {
@@ -45,9 +57,13 @@ pub fn open(app: &AppHandle) -> Result<(), AppError> {
 fn sea_color(app: &AppHandle) -> Color {
     let theme = app
         .get_webview_window(widget::LABEL)
-        .and_then(|window| window.theme().ok());
+        .map(|window| window.theme());
     match theme {
-        Some(Theme::Light) => SEA_BY_DAY,
+        Some(Ok(Theme::Light)) => SEA_BY_DAY,
+        Some(Err(error)) => {
+            log::warn!("could not read the system theme: {error}");
+            SEA_AT_NIGHT
+        }
         _ => SEA_AT_NIGHT,
     }
 }

@@ -18,6 +18,7 @@
   } from '../lib/api/types';
   import {
     faAnchor,
+    faCompass,
     faCopy,
     faCrow,
     faKeyboard,
@@ -33,6 +34,7 @@
   import ModelSection from './ModelSection.svelte';
   import ShortcutField from './ShortcutField.svelte';
   import SkinPicker from './SkinPicker.svelte';
+  import Updates from './Updates.svelte';
   import Welcome from './Welcome.svelte';
 
   interface Choice<T> {
@@ -47,6 +49,7 @@
     { id: 'listening', label: 'Listening', icon: faMicrophoneLines },
     { id: 'shortcut', label: 'Shortcut', icon: faKeyboard },
     { id: 'crew', label: 'Crew', icon: faCrow },
+    { id: 'about', label: 'About', icon: faCompass },
   ] as const;
 
   type TabId = (typeof TABS)[number]['id'];
@@ -82,7 +85,8 @@
   const app = new AppState();
   let models = $state<ModelInfo[]>([]);
   let languages = $state<LanguageOption[]>([]);
-  let microphones = $state<InputDevice[]>([]);
+  /** Connected microphones, or `null` until they have been listed once. */
+  let microphones = $state<InputDevice[] | null>(null);
   /** The last thing that went wrong on this page, shown in a banner. */
   let pageError = $state<string | null>(null);
   let tab = $state<TabId>('model');
@@ -90,6 +94,14 @@
   let welcoming = $state(false);
 
   const skin = $derived(skinById(app.settings?.parrot));
+  /** The saved microphone when it is not connected, so the field can say so. */
+  const missingMicrophone = $derived(
+    microphones &&
+      app.settings?.microphone &&
+      !microphones.some((m) => m.id === app.settings?.microphone)
+      ? app.settings.microphone
+      : null,
+  );
   const status = $derived(engineSummary());
   const engineState = $derived(app.engine.state);
 
@@ -143,8 +155,20 @@
     }
   }
 
-  /** Saves a change and reports whether it was accepted. Errors are shown in a banner. */
-  async function save(change: Partial<Settings>): Promise<boolean> {
+  /** The save in progress; the next one waits for it. */
+  let lastSave: Promise<boolean> = Promise.resolve(true);
+
+  /**
+   * Saves a change and reports whether it was accepted. Errors are shown in a
+   * banner. Saves run one after another, each on top of what the previous one
+   * stored, so two quick changes never overwrite each other.
+   */
+  function save(change: Partial<Settings>): Promise<boolean> {
+    lastSave = lastSave.then(() => apply(change));
+    return lastSave;
+  }
+
+  async function apply(change: Partial<Settings>): Promise<boolean> {
     if (!app.settings) return false;
     try {
       app.settings = await updateSettings({ ...app.settings, ...change });
@@ -263,10 +287,16 @@
                     )}
                 >
                   <option value="">System default</option>
-                  {#each microphones as microphone (microphone.id)}
+                  {#each microphones ?? [] as microphone (microphone.id)}
                     <option value={microphone.id}>{microphone.name}</option>
                   {/each}
+                  {#if missingMicrophone}
+                    <option value={missingMicrophone}>Saved microphone (not connected)</option>
+                  {/if}
                 </select>
+                {#if missingMicrophone}
+                  <small>Your saved microphone isn’t connected. Plug it in or pick another.</small>
+                {/if}
               </label>
             </Section>
           {:else if tab === 'shortcut'}
@@ -306,10 +336,17 @@
                 {/each}
               </div>
             </Section>
-          {:else}
+          {:else if tab === 'crew'}
             <Section title="The crew" description="Pick your shipmate for the desktop.">
               <SkinPicker selected={skin.id} onSelect={(parrot) => void save({ parrot })} />
             </Section>
+          {:else}
+            <Updates
+              version={app.version}
+              update={app.update}
+              checkAutomatically={settings.checkForUpdates}
+              onCheckAutomaticallyChange={(checkForUpdates) => void save({ checkForUpdates })}
+            />
           {/if}
         </div>
       </div>

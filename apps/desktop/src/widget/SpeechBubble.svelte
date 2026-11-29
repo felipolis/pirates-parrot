@@ -44,12 +44,14 @@
   }
 </script>
 
-<section class="bubble parchment {corner}" aria-live="polite">
+<section class="bubble parchment {corner}">
   <header class="status {tone}">
     <span class="dot" aria-hidden="true"></span>
-    <span class="label">{status}</span>
+    <!-- Only the status is announced: the timer and the live transcript change
+         too often to be read aloud. -->
+    <span class="label" role="status">{status}</span>
     {#if phase === 'listening' && !feedback}
-      <span class="elapsed">{formatElapsed(elapsedMs)}</span>
+      <span class="elapsed" aria-hidden="true">{formatElapsed(elapsedMs)}</span>
       <div class="actions">
         <button class="action discard" title="Discard" aria-label="Discard" onclick={onDiscard}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>

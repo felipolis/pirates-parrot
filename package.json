@@ -10,7 +10,8 @@
     "dev": "pnpm --filter @pirates-parrot/desktop tauri dev",
     "build": "pnpm --filter @pirates-parrot/desktop tauri build",
     "tauri": "pnpm --filter @pirates-parrot/desktop tauri",
-    "check": "pnpm --recursive check",
+    "check": "pnpm --recursive check && tsc --project tools/tsconfig.json",
+    "test": "pnpm --recursive test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -18,6 +19,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "catalog:",
     "eslint": "^10.15.0",
     "eslint-plugin-astro": "^3.2.2",
     "eslint-plugin-svelte": "^3.24.1",

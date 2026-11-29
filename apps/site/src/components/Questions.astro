@@ -1,0 +1,136 @@
+---
+// What people ask before they install it. Plain <details>, so it needs no script.
+import Section from './Section.astro';
+
+interface Props {
+  repositoryUrl: string;
+}
+
+const { repositoryUrl } = Astro.props;
+---
+
+<Section id="questions" title="Questions from the crew">
+  <div class="questions reveal">
+    <details>
+      <summary>Does it need the internet?</summary>
+      <p>
+        Only once, to download its speech model (about 475 MB). After that, dictation works offline.
+        A few times a day it also asks GitHub whether a new version is out, which you can turn off
+        in its settings.
+      </p>
+    </details>
+    <details>
+      <summary>Where does my voice go?</summary>
+      <p>
+        Nowhere. The audio is turned into text in your computer’s memory and never saved. The text
+        goes to your clipboard and to the window you were typing in, and nowhere else.
+      </p>
+    </details>
+    <details>
+      <summary>Which languages does it understand?</summary>
+      <p>
+        English, Portuguese, Spanish, French, German, Italian, Dutch, Russian, Ukrainian, Turkish,
+        Arabic, Hindi, Japanese, Korean and Vietnamese. Leave it on automatic and it works out which
+        one you are speaking, with punctuation and capital letters.
+      </p>
+    </details>
+    <details>
+      <summary>Does it work with Claude Code, Codex and the rest?</summary>
+      <p>
+        Yes. It pastes into whatever window has the cursor, so it works with any terminal, editor,
+        chat app or web page, and with any coding agent that reads what you type.
+      </p>
+    </details>
+    <details>
+      <summary>Do I need a powerful computer?</summary>
+      <p>
+        No graphics card needed. It runs on the processor and, on a modern laptop, transcribes about
+        ten times faster than you speak.
+      </p>
+    </details>
+    <details>
+      <summary>Why does my system warn me when I open it?</summary>
+      <p>
+        The installers aren’t code-signed yet, so Windows and macOS ask you to confirm the first
+        launch. <a href={`${repositoryUrl}#download`}>Here’s what to click.</a>
+      </p>
+    </details>
+    <details>
+      <summary>Is it really free?</summary>
+      <p>
+        Yes: no account, no subscription, no ads. It’s open source under the MIT license, and the
+        code is <a href={repositoryUrl}>on GitHub</a>.
+      </p>
+    </details>
+  </div>
+</Section>
+
+<style>
+  .questions {
+    display: grid;
+    gap: 12px;
+    max-width: 780px;
+  }
+
+  details {
+    border: 1px solid var(--terminal-line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--sea) 70%, transparent);
+    transition: border-color 150ms ease;
+  }
+
+  details[open],
+  details:hover {
+    border-color: var(--brass);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    color: var(--foam);
+    font-family: var(--font-print);
+    font-size: 21px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A brass plus that turns into a cross when the answer is open. */
+  summary::after {
+    content: '+';
+    flex: none;
+    color: var(--brass-light);
+    font-family: var(--font-body);
+    font-size: 26px;
+    font-weight: 300;
+    line-height: 1;
+    transition: transform 200ms ease;
+  }
+
+  details[open] summary::after {
+    transform: rotate(45deg);
+  }
+
+  details p {
+    padding: 0 20px 18px;
+    color: var(--foam-soft);
+  }
+
+  details a {
+    color: var(--brass-light);
+    text-underline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details,
+    summary::after {
+      transition: none;
+    }
+  }
+</style>

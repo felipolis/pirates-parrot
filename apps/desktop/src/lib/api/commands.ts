@@ -2,6 +2,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  AvailableUpdate,
   InputDevice,
   LanguageOption,
   ModelId,
@@ -42,3 +43,7 @@ export const setWidgetExpanded = (expanded: boolean) =>
 export const openSettings = (): Promise<void> => invoke('open_settings');
 
 export const openParrotMenu = (): Promise<void> => invoke('open_parrot_menu');
+
+export const checkForUpdate = () => invoke<AvailableUpdate | null>('check_for_update');
+
+export const installUpdate = (): Promise<void> => invoke('install_update');

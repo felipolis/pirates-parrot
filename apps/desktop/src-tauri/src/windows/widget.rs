@@ -181,12 +181,15 @@ fn initial_position(app: &AppHandle) -> Result<(i32, i32), AppError> {
 
 /// Saves where the compact widget sits, debounced while the user drags.
 fn remember_position(app: &AppHandle, position: PhysicalPosition<i32>) {
-    let Ok(window) = widget_window(app) else {
-        return;
-    };
     let state = app.state::<WidgetState>();
-    let Ok(compact) = compact_rect_at(&window, position, state.corner()) else {
-        return;
+    let compact = match widget_window(app)
+        .and_then(|window| compact_rect_at(&window, position, state.corner()))
+    {
+        Ok(compact) => compact,
+        Err(error) => {
+            log::warn!("could not work out where the parrot was moved to: {error}");
+            return;
+        }
     };
     let generation = state.pending_save.fetch_add(1, Ordering::Relaxed) + 1;
 

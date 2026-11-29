@@ -19,6 +19,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "category": "Productivity",
     "shortDescription": "Talk to your terminal. A parrot transcribes it.",
     "longDescription": "A friendly floating widget that transcribes your voice in real time, entirely on your computer, and pastes the text wherever you are typing.",
@@ -29,5 +30,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI5NTMwMDY0RjkyNzM4RDUKUldUVk9DZjVaQUJUdVFUU0VRRDJBWTg1V045elQxWHRDVVRpdUlNT3VkcWhjTUUwQ2hCT1ZPNXgK",
+      "endpoints": [
+        "https://github.com/felipolis/pirates-parrot/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

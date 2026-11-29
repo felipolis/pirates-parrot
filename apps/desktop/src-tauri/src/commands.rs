@@ -12,6 +12,7 @@ use crate::events;
 use crate::menu;
 use crate::settings::{Settings, SettingsFile};
 use crate::shortcut::{self, ShortcutRegistration};
+use crate::updates::{self, AvailableUpdate, UpdateState};
 use crate::windows::{self, widget};
 
 /// Everything a window needs to render its first frame.
@@ -22,6 +23,10 @@ pub struct Snapshot {
     engine: EngineStatus,
     phase: DictationPhase,
     shortcut_problem: Option<String>,
+    /// The newer version found so far, if any.
+    update: Option<AvailableUpdate>,
+    /// The version of the running app.
+    version: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -30,18 +35,17 @@ pub struct LanguageOption {
     name: &'static str,
 }
 
+/// Async so it never runs on the main thread: reading the dictation phase can
+/// wait while a microphone is being opened.
 #[tauri::command]
-pub fn get_snapshot(
-    settings: State<'_, SettingsFile>,
-    engine: State<'_, Engine>,
-    dictation: State<'_, DictationController>,
-    registration: State<'_, ShortcutRegistration>,
-) -> Snapshot {
+pub async fn get_snapshot(app: AppHandle) -> Snapshot {
     Snapshot {
-        settings: settings.get(),
-        engine: engine.status(),
-        phase: dictation.phase(),
-        shortcut_problem: registration.problem(),
+        settings: app.state::<SettingsFile>().get(),
+        engine: app.state::<Engine>().status(),
+        phase: app.state::<DictationController>().phase(),
+        shortcut_problem: app.state::<ShortcutRegistration>().problem(),
+        update: app.state::<UpdateState>().available(),
+        version: app.package_info().version.to_string(),
     }
 }
 
@@ -61,9 +65,11 @@ pub fn list_languages() -> Vec<LanguageOption> {
         .collect()
 }
 
+/// Enumerating audio devices can take a moment, so it runs on a blocking
+/// thread.
 #[tauri::command]
 pub async fn list_microphones() -> Result<Vec<InputDevice>, AppError> {
-    Ok(parrot_core::list_input_devices()?)
+    Ok(tauri::async_runtime::spawn_blocking(parrot_core::list_input_devices).await??)
 }
 
 /// Saves new settings and applies whatever changed. If the new shortcut cannot
@@ -119,8 +125,8 @@ pub fn install_model(app: AppHandle, engine: State<'_, Engine>) -> Result<(), Ap
 }
 
 #[tauri::command]
-pub fn cancel_model_install(engine: State<'_, Engine>) {
-    engine.cancel_install();
+pub fn cancel_model_install(app: AppHandle, engine: State<'_, Engine>) {
+    engine.cancel_install(&app);
 }
 
 #[tauri::command]
@@ -138,12 +144,14 @@ pub fn resume_shortcut(app: AppHandle) {
 }
 
 // The commands below are async so they run off the main thread: they touch
-// windows (creating one from the main thread deadlocks on Windows) or do slow
-// work, like deleting hundreds of megabytes or enumerating audio devices.
+// windows, and creating one from the main thread deadlocks on Windows. Slow
+// work inside them goes to a blocking thread.
 
+/// Deleting a model frees hundreds of megabytes, so it runs on a blocking
+/// thread.
 #[tauri::command]
 pub async fn remove_model(app: AppHandle, model: ModelId) -> Result<(), AppError> {
-    app.state::<Engine>().remove(model)
+    tauri::async_runtime::spawn_blocking(move || app.state::<Engine>().remove(model)).await?
 }
 
 #[tauri::command]
@@ -164,4 +172,16 @@ pub async fn open_settings(app: AppHandle) -> Result<(), AppError> {
 pub async fn open_parrot_menu(app: AppHandle, window: Window) -> Result<(), AppError> {
     window.popup_menu(&menu::parrot_menu(&app)?)?;
     Ok(())
+}
+
+/// Looks for a newer version now, whatever the settings say.
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle) -> Result<Option<AvailableUpdate>, AppError> {
+    updates::check(&app).await
+}
+
+/// Installs the newer version and restarts the app into it.
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), AppError> {
+    updates::install(&app).await
 }

@@ -4,7 +4,8 @@ name: Release
 # date with the next version and changelog, worked out from the Conventional
 # Commits since the last release. Merging that pull request creates a draft
 # release; this workflow then builds the installers for every platform,
-# attaches them, publishes the release and redeploys the website.
+# attaches them, writes a download guide into the notes, publishes the
+# release and redeploys the website.
 #
 # It is all one workflow because releases and tags created with the default
 # GITHUB_TOKEN do not trigger other workflows.
@@ -85,12 +86,18 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Signs the update bundles; installed copies only accept updates
+          # signed with this key (its public half is in tauri.conf.json).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           # The app lives in a pnpm workspace; build it with its own Tauri CLI.
           projectPath: apps/desktop
           tauriScript: pnpm tauri
           releaseId: ${{ needs.release-please.outputs.id }}
           args: ${{ matrix.args }}
+          # Update Windows copies with the setup.exe the site offers, not the MSI.
+          updaterJsonPreferNsis: true
 
   publish:
     name: Publish release
@@ -99,13 +106,49 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      # The four builds each add their platform to the same update manifest.
+      # Installed copies update from it, so a release missing a platform must
+      # not go out; it stays a draft instead.
+      - name: Check that the update manifest covers every platform
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.release-please.outputs.id }}
+        run: |
+          releases="repos/${{ github.repository }}/releases"
+          asset=$(gh api "$releases/$RELEASE_ID/assets" \
+            --jq '.[] | select(.name == "latest.json") | .id')
+          test -n "$asset" || { echo "The release has no latest.json."; exit 1; }
+          gh api -H "Accept: application/octet-stream" "$releases/assets/$asset" > latest.json
+          for platform in windows-x86_64 darwin-aarch64 darwin-x86_64 linux-x86_64; do
+            jq -e --arg p "$platform" '.platforms[$p].signature and .platforms[$p].url' \
+              latest.json > /dev/null || { echo "latest.json has no signed $platform."; exit 1; }
+          done
+      # Node runs the TypeScript script as it is; it needs no dependencies.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # GitHub lists release files by their technical names only; the guide
+      # says, in plain words, which one each system needs.
+      - name: Write the download guide into the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.release-please.outputs.id }}
+          # Set the SITE_URL repository variable to link the website.
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node tools/release/download-guide.ts
+      # The tag is named again so the release is published under it even if
+      # the draft lost it along the way.
       - name: Publish the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ needs.release-please.outputs.id }}
+          TAG: ${{ needs.release-please.outputs.tag }}
         run: >
           gh api --method PATCH "repos/${{ github.repository }}/releases/$RELEASE_ID"
-          -F draft=false -f make_latest=true
+          -f tag_name="$TAG" -F draft=false -f make_latest=true
 
   website:
     name: Update the website
