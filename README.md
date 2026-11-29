@@ -112,18 +112,18 @@ build.
 
 ```sh
 pnpm install          # install the JavaScript dependencies of every project
-pnpm tauri dev        # run the app in development mode
-pnpm tauri build      # build optimized installers into target/release/bundle
+pnpm dev              # run the app in development mode
+pnpm build            # build optimized installers into target/release/bundle
 
 cargo test --workspace                                   # Rust tests
 cargo clippy --workspace --all-targets -- -D warnings    # Rust lints
 pnpm check && pnpm lint && pnpm format:check             # app, website and shared UI
 ```
 
-You don't need to build an installer to try your changes. Keep `pnpm tauri dev` running while you
+You don't need to build an installer to try your changes. Keep `pnpm dev` running while you
 work: changes to the interface (`apps/desktop/src/`) show up instantly, and changes to the Rust
 code rebuild and restart the app on their own. The first run takes a few minutes to compile
-everything; later rebuilds take seconds. Use `pnpm tauri build` only to produce the installers.
+everything; later rebuilds take seconds. Use `pnpm build` only to produce the installers.
 
 To try the speech engine without the app, transcribe a WAV file with an installed model:
 

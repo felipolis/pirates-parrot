@@ -164,7 +164,7 @@ pnpm --filter @pirates-parrot/site build
 
 Then:
 
-- For anything visible, run the app with `pnpm tauri dev` and confirm the change works,
+- For anything visible, run the app with `pnpm dev` and confirm the change works,
   including error states, in both the widget and the settings window when relevant. For the
   website, check it with `pnpm --filter @pirates-parrot/site dev` at desktop and phone widths.
 - Update [README.md](README.md) when behavior, setup or commands change.

@@ -7,6 +7,8 @@
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
+    "dev": "pnpm --filter @pirates-parrot/desktop tauri dev",
+    "build": "pnpm --filter @pirates-parrot/desktop tauri build",
     "tauri": "pnpm --filter @pirates-parrot/desktop tauri",
     "check": "pnpm --recursive check",
     "lint": "eslint .",
