@@ -3147,7 +3147,7 @@ dependencies = [
 
 [[package]]
 name = "parrot-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bzip2 0.6.1",
  "cpal",
@@ -3314,7 +3314,7 @@ dependencies = [
 
 [[package]]
 name = "pirates-parrot"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "enigo",
  "log",
