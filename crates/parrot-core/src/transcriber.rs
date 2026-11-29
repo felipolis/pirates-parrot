@@ -14,9 +14,10 @@ use crate::transcript::Transcript;
 /// very first word.
 const LEADING_PADDING_SECONDS: f32 = 0.3;
 /// Silence appended when a dictation ends so the streaming encoder has enough
-/// right context to emit the last words and the closing punctuation. It spans
-/// more than one chunk of the slowest model (1.12 s): with less, decoding can
-/// stop before the final mark (k2-fsa/sherpa-onnx#4300).
+/// right context to emit the last words and the closing punctuation. The
+/// recognizer only decodes a full encoder window (1.21 s for the slowest
+/// model), never the partial one at the end, so the padding must exceed it;
+/// with less, decoding stops before the final mark (k2-fsa/sherpa-onnx#4300).
 const TAIL_PADDING_SECONDS: f32 = 1.6;
 
 /// Penalty on the blank symbol during decoding. Without it, the model often
@@ -41,6 +42,7 @@ impl std::fmt::Debug for Transcriber {
 }
 
 impl Transcriber {
+    /// Loads the model in `files`. Takes a few seconds.
     pub fn load(files: &ModelFiles) -> Result<Self> {
         let mut config = OnlineRecognizerConfig::default();
         config.model_config.transducer.encoder = Some(utf8_path(&files.encoder)?);
@@ -127,16 +129,29 @@ impl Recognition {
             .accept_waveform(self.sample_rate, &vec![0.0; len]);
     }
 
+    /// Decodes every complete chunk waiting in the stream. Returns whether the
+    /// transcript changed.
     fn decode_ready(&mut self) -> bool {
         let recognizer = &self.transcriber.recognizer;
+        // Audio arrives in buffers of a few milliseconds, but the model only
+        // decodes whole chunks; the result, which covers the entire dictation,
+        // is only read again when a chunk was decoded.
+        let mut decoded = false;
         while recognizer.is_ready(&self.stream) {
             recognizer.decode(&self.stream);
+            decoded = true;
         }
-        let recognized = recognizer
-            .get_result(&self.stream)
-            .map(|result| result.text)
-            .unwrap_or_default();
-        self.transcript.update(&recognized)
+        if !decoded {
+            return false;
+        }
+        match recognizer.get_result(&self.stream) {
+            Some(result) => self.transcript.update(&result.text),
+            None => {
+                // Keeping the text so far beats wiping the user's dictation.
+                log::error!("the recognizer returned no readable result; keeping the transcript");
+                false
+            }
+        }
     }
 }
 

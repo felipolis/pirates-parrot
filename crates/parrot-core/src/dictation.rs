@@ -27,6 +27,7 @@ pub enum DictationEvent {
 /// How a dictation should listen.
 #[derive(Debug, Clone, Default)]
 pub struct DictationOptions {
+    /// The language spoken, or automatic detection.
     pub language: Language,
     /// Identifier from [`crate::list_input_devices`], or `None` for the
     /// system default microphone.

@@ -21,13 +21,17 @@ pub enum ModelId {
 #[derive(Debug)]
 pub struct ModelSpec {
     pub id: ModelId,
+    /// Short name shown in the settings.
     pub name: &'static str,
+    /// One line on what the model is good for, shown under its name.
     pub description: &'static str,
     /// Audio processed per decoding step, which bounds how fast words appear.
     pub chunk_ms: u32,
+    /// Where the model's `.tar.bz2` archive is downloaded from.
     pub archive_url: &'static str,
     /// Lowercase hex SHA-256 of the archive, as published by the release.
     pub archive_sha256: &'static str,
+    /// Exact size of the archive in bytes.
     pub archive_size: u64,
 }
 
@@ -81,6 +85,7 @@ impl ModelId {
         Self::NemotronAccurate,
     ];
 
+    /// The model's description in the catalog.
     pub fn spec(self) -> &'static ModelSpec {
         match self {
             Self::NemotronFast => &NEMOTRON_FAST,

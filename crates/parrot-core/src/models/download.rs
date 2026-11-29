@@ -9,6 +9,8 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 
+/// Each step of reaching the server: name lookup, connecting, and waiting for
+/// its answer to start.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// A stalled connection is abandoned after this long without receiving data.
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
@@ -35,7 +37,9 @@ pub(super) fn download_verified(
     mut on_progress: impl FnMut(u64),
 ) -> Result<()> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_resolve(Some(CONNECT_TIMEOUT))
         .timeout_connect(Some(CONNECT_TIMEOUT))
+        .timeout_recv_response(Some(CONNECT_TIMEOUT))
         .timeout_per_read(Some(READ_TIMEOUT))
         .user_agent(concat!("pirates-parrot/", env!("CARGO_PKG_VERSION")))
         .build()
@@ -92,15 +96,7 @@ pub(super) fn download_verified(
 }
 
 fn to_hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-
-    bytes
-        .iter()
-        .fold(String::with_capacity(bytes.len() * 2), |mut hex, byte| {
-            // Writing to a String cannot fail.
-            let _ = write!(hex, "{byte:02x}");
-            hex
-        })
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 #[cfg(test)]

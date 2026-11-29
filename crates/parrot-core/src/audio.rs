@@ -21,7 +21,9 @@ use crate::error::{Error, Result};
 pub struct InputDevice {
     /// Stable identifier, suitable for saving in settings.
     pub id: String,
+    /// Name to show the user, as the system describes the device.
     pub name: String,
+    /// Whether it is the system's default microphone right now.
     pub is_default: bool,
 }
 
@@ -34,8 +36,16 @@ pub fn list_input_devices() -> Result<Vec<InputDevice>> {
 
     let mut devices = Vec::new();
     for device in host.input_devices()? {
-        let (Ok(id), Ok(description)) = (device.id(), device.description()) else {
-            continue;
+        let (id, description) = match (device.id(), device.description()) {
+            (Ok(id), Ok(description)) => (id, description),
+            (Err(error), _) => {
+                log::warn!("skipping a microphone without an identifier: {error}");
+                continue;
+            }
+            (_, Err(error)) => {
+                log::warn!("skipping a microphone without a description: {error}");
+                continue;
+            }
         };
         devices.push(InputDevice {
             is_default: default_id.as_ref() == Some(&id),
@@ -75,6 +85,8 @@ impl AudioCapture {
         let thread = thread::Builder::new()
             .name("audio-capture".to_owned())
             .spawn(move || {
+                // `start` waits on `ready_rx` until it gets an answer, so these
+                // sends cannot fail while it matters; their results are ignored.
                 let (stream, sample_rate) = match find_device(device_id.as_deref())
                     .and_then(|device| open_stream(&device, sink))
                 {
@@ -89,7 +101,8 @@ impl AudioCapture {
                     return;
                 }
                 let _ = ready_tx.send(Ok(sample_rate));
-                // Blocks until a stop is requested or the handle is dropped.
+                // Blocks until a stop is requested or the handle is dropped;
+                // both end the capture, so which one it was does not matter.
                 let _ = stop_rx.recv();
             })?;
 
@@ -186,6 +199,8 @@ where
             log::warn!("microphone glitch: {error}");
         } else {
             log::error!("microphone stopped: {error}");
+            // Like the audio above, a closed receiver means the capture is
+            // already being torn down.
             let _ = error_sink.send(CaptureMessage::Failed(error.to_string()));
         }
     };

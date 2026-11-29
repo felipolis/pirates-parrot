@@ -65,8 +65,41 @@ pub struct ModelStore {
 }
 
 impl ModelStore {
+    /// The store in `root`, which is created when the first model is installed.
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
+    }
+
+    /// Deletes what no install will ever use again: leftovers of installs that
+    /// were killed midway, and models from older catalogs, which keep their
+    /// release date in the folder name. Call it while no install is running.
+    pub fn tidy(&self) -> Result<()> {
+        let known: Vec<&str> = ModelId::ALL
+            .iter()
+            .map(|id| id.spec().install_dir_name())
+            .collect();
+        let entries = match fs::read_dir(&self.root) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            entries => entries?,
+        };
+        for entry in entries {
+            let entry = entry?;
+            let name = entry.file_name();
+            if known.iter().any(|known| name == *known) {
+                continue;
+            }
+            let path = entry.path();
+            let removal = if entry.file_type()?.is_dir() {
+                fs::remove_dir_all(&path)
+            } else {
+                fs::remove_file(&path)
+            };
+            match removal {
+                Ok(()) => log::info!("removed unused {}", path.display()),
+                Err(error) => log::warn!("could not remove unused {}: {error}", path.display()),
+            }
+        }
+        Ok(())
     }
 
     /// Files of `id` if the model is fully installed.
@@ -75,6 +108,7 @@ impl ModelStore {
         files.all_exist().then_some(files)
     }
 
+    /// Whether every file of `id` is in place.
     pub fn is_installed(&self, id: ModelId) -> bool {
         self.installed_files(id).is_some()
     }
@@ -117,11 +151,30 @@ impl ModelStore {
             .tempdir_in(&self.root)?;
         extract_model(&*archive_file, staging.path(), cancel)?;
 
+        // A copy already installed is set aside rather than deleted, so a
+        // failed rename can put it back.
         let target = self.model_dir(spec);
-        if target.exists() {
-            fs::remove_dir_all(&target)?;
+        let previous = target
+            .exists()
+            .then(|| self.root.join(format!("{TEMP_PREFIX}previous")));
+        if let Some(previous) = &previous {
+            fs::rename(&target, previous)?;
         }
-        fs::rename(staging.keep(), &target)?;
+        if let Err(error) = fs::rename(staging.path(), &target) {
+            if let Some(previous) = &previous
+                && let Err(restore) = fs::rename(previous, &target)
+            {
+                log::error!("could not restore the previous copy of the model: {restore}");
+            }
+            return Err(error.into());
+        }
+        // The staging folder now has its final name; dropping `staging` finds
+        // nothing left to delete.
+        if let Some(previous) = previous
+            && let Err(error) = fs::remove_dir_all(&previous)
+        {
+            log::warn!("could not remove the previous copy of the model: {error}");
+        }
         Ok(ModelFiles::in_dir(&target))
     }
 
@@ -228,6 +281,32 @@ mod tests {
             builder.append_data(&mut header, path, *contents).unwrap();
         }
         builder.into_inner().unwrap().finish().unwrap()
+    }
+
+    #[test]
+    fn tidy_keeps_catalog_models_and_removes_the_rest() {
+        let root = tempfile::tempdir().unwrap();
+        let known = root
+            .path()
+            .join(ModelId::NemotronFast.spec().install_dir_name());
+        let old_release = root.path().join("sherpa-onnx-nemotron-old-release");
+        let leftover = root.path().join(format!("{TEMP_PREFIX}abc.tar.bz2"));
+        fs::create_dir(&known).unwrap();
+        fs::create_dir(&old_release).unwrap();
+        fs::write(&leftover, b"partial").unwrap();
+
+        ModelStore::new(root.path()).tidy().unwrap();
+
+        assert!(known.is_dir());
+        assert!(!old_release.exists());
+        assert!(!leftover.exists());
+    }
+
+    #[test]
+    fn tidy_accepts_a_store_that_does_not_exist_yet() {
+        let root = tempfile::tempdir().unwrap();
+
+        ModelStore::new(root.path().join("models")).tidy().unwrap();
     }
 
     #[test]
