@@ -1,50 +1,32 @@
-//! Assembles the text of a dictation from the recognizer's segments.
+//! The text of a dictation as the recognizer reports it, cleaned up for display.
 
 /// Text recognized so far in a dictation.
 ///
-/// The recognizer splits speech into segments at pauses. Finished segments are
-/// committed; the segment being spoken is the partial and may still change.
+/// A dictation is one continuous recognition stream, so the recognizer always
+/// reports the whole text; recent words may still change as more audio comes.
 #[derive(Debug, Default)]
 pub(crate) struct Transcript {
-    committed: Vec<String>,
-    partial: String,
+    text: String,
 }
 
 impl Transcript {
-    /// Replaces the in-progress segment. Returns whether the text changed.
-    pub(crate) fn set_partial(&mut self, text: &str) -> bool {
-        let text = normalize_whitespace(text);
-        if text == self.partial {
+    /// Takes the recognizer's latest text. Returns whether the text changed.
+    pub(crate) fn update(&mut self, recognized: &str) -> bool {
+        let text = normalize_whitespace(recognized);
+        if text == self.text {
             return false;
         }
-        self.partial = text;
+        self.text = text;
         true
     }
 
-    /// Moves the in-progress segment into the committed text. Returns whether
-    /// there was anything to commit.
-    pub(crate) fn commit_partial(&mut self) -> bool {
-        if self.partial.is_empty() {
-            return false;
-        }
-        self.committed.push(std::mem::take(&mut self.partial));
-        true
-    }
-
-    /// The whole transcript, segments separated by a single space.
-    pub(crate) fn text(&self) -> String {
-        self.committed
-            .iter()
-            .chain(std::iter::once(&self.partial))
-            .filter(|segment| !segment.is_empty())
-            .map(String::as_str)
-            .collect::<Vec<_>>()
-            .join(" ")
+    pub(crate) fn text(&self) -> &str {
+        &self.text
     }
 }
 
-/// Trims and collapses whitespace runs. The recognizer strips language tags
-/// from its output, which can leave doubled spaces behind.
+/// Trims and collapses whitespace runs. The recognizer strips the language tag
+/// the model writes after each sentence, which leaves a doubled space behind.
 fn normalize_whitespace(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -54,40 +36,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn joins_committed_segments_and_partial() {
-        let mut transcript = Transcript::default();
-        transcript.set_partial(" Hello there. ");
-        transcript.commit_partial();
-        transcript.set_partial("How are");
-
-        assert_eq!(transcript.text(), "Hello there. How are");
-    }
-
-    #[test]
     fn reports_only_real_changes() {
         let mut transcript = Transcript::default();
 
-        assert!(transcript.set_partial("Ahoy"));
-        assert!(!transcript.set_partial("Ahoy "));
-        assert!(transcript.commit_partial());
-        assert!(!transcript.commit_partial());
+        assert!(transcript.update("Ahoy"));
+        assert!(!transcript.update("Ahoy "));
+        assert!(transcript.update("Ahoy there"));
     }
 
     #[test]
     fn collapses_whitespace_left_by_removed_tags() {
         let mut transcript = Transcript::default();
-        transcript.set_partial("Tudo bem.  Eu  queria");
+        transcript.update(" Tudo bem.  Eu  queria ");
 
         assert_eq!(transcript.text(), "Tudo bem. Eu queria");
     }
 
     #[test]
-    fn ignores_empty_segments() {
+    fn whitespace_only_is_empty() {
         let mut transcript = Transcript::default();
-        transcript.set_partial("Ahoy");
-        transcript.commit_partial();
-        transcript.set_partial("   ");
 
-        assert_eq!(transcript.text(), "Ahoy");
+        assert!(!transcript.update("   "));
+        assert_eq!(transcript.text(), "");
     }
 }

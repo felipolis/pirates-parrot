@@ -14,15 +14,17 @@ use crate::transcript::Transcript;
 /// very first word.
 const LEADING_PADDING_SECONDS: f32 = 0.3;
 /// Silence appended when a dictation ends so the streaming encoder has enough
-/// right context to emit the last words.
-const TAIL_PADDING_SECONDS: f32 = 0.8;
+/// right context to emit the last words and the closing punctuation. It spans
+/// more than one chunk of the slowest model (1.12 s): with less, decoding can
+/// stop before the final mark (k2-fsa/sherpa-onnx#4300).
+const TAIL_PADDING_SECONDS: f32 = 1.6;
 
-/// Pause after speech that closes a segment.
-const SEGMENT_PAUSE_SECONDS: f32 = 1.2;
-/// Silence before any speech after which an empty segment is discarded.
-const LEADING_SILENCE_SECONDS: f32 = 2.4;
-/// Longest segment before the recognizer is forced to start a new one.
-const MAX_SEGMENT_SECONDS: f32 = 20.0;
+/// Penalty on the blank symbol during decoding. Without it, the model often
+/// holds back the punctuation that ends a sentence when silence follows, so
+/// dictations spoken one sentence at a time came out unpunctuated. With 2.0 it
+/// closes sentences reliably (k2-fsa/sherpa-onnx#4300); lower values were
+/// less reliable in our tests, and 1.5 also dropped words.
+const BLANK_PENALTY: f32 = 2.0;
 
 /// A loaded speech model, ready to transcribe.
 ///
@@ -47,10 +49,11 @@ impl Transcriber {
         config.model_config.tokens = Some(utf8_path(&files.tokens)?);
         config.model_config.num_threads = inference_threads();
         config.decoding_method = Some("greedy_search".to_owned());
-        config.enable_endpoint = true;
-        config.rule1_min_trailing_silence = LEADING_SILENCE_SECONDS;
-        config.rule2_min_trailing_silence = SEGMENT_PAUSE_SECONDS;
-        config.rule3_min_utterance_length = MAX_SEGMENT_SECONDS;
+        config.blank_penalty = BLANK_PENALTY;
+        // Endpointing stays off (the default): each dictation is one stream.
+        // Resetting the stream at pauses loses the punctuation that closes the
+        // sentence before them, which the model writes as the pause goes on,
+        // and the cache-aware encoder needs no resets on long streams.
 
         let recognizer = OnlineRecognizer::create(&config)
             .ok_or_else(|| Error::ModelLoad(files.encoder.clone()))?;
@@ -106,7 +109,7 @@ impl Recognition {
 
     /// The transcript so far.
     pub fn text(&self) -> String {
-        self.transcript.text()
+        self.transcript.text().to_owned()
     }
 
     /// Flushes the audio still buffered in the model and returns the final
@@ -115,8 +118,7 @@ impl Recognition {
         self.feed_silence(TAIL_PADDING_SECONDS);
         self.stream.input_finished();
         self.decode_ready();
-        self.transcript.commit_partial();
-        self.transcript.text()
+        self.text()
     }
 
     fn feed_silence(&self, seconds: f32) {
@@ -130,17 +132,11 @@ impl Recognition {
         while recognizer.is_ready(&self.stream) {
             recognizer.decode(&self.stream);
         }
-        let partial = recognizer
+        let recognized = recognizer
             .get_result(&self.stream)
             .map(|result| result.text)
             .unwrap_or_default();
-        let mut changed = self.transcript.set_partial(&partial);
-
-        if recognizer.is_endpoint(&self.stream) {
-            changed |= self.transcript.commit_partial();
-            recognizer.reset(&self.stream);
-        }
-        changed
+        self.transcript.update(&recognized)
     }
 }
 
