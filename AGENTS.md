@@ -103,8 +103,8 @@ guessing.
 - The edition and the minimum Rust version are set once, in `[workspace.package]` of
   [`Cargo.toml`](Cargo.toml); write code for that edition. Move to a new edition with
   `cargo fix --edition` across the whole workspace, never crate by crate.
-- Must pass `cargo fmt` and `cargo clippy --workspace --all-targets -- -D warnings`. Workspace
-  lints forbid `unsafe` code.
+- Must pass `pnpm verify:rust`: rustfmt, and clippy with every warning denied. Workspace lints
+  forbid `unsafe` code.
 - Errors are typed enums built with `thiserror`, one per crate (`parrot_core::Error`,
   `AppError`). No `unwrap`/`expect` on paths that can fail at runtime; reserve them for real
   invariants and explain the invariant.
@@ -190,25 +190,16 @@ guessing.
 
 ## Before you finish
 
-Run every check and make sure it passes with zero warnings:
-
-```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-pnpm format:check
-pnpm lint
-pnpm check
-pnpm test
-pnpm --filter @pirates-parrot/desktop build
-pnpm --filter @pirates-parrot/site build
-```
+Run every check with `pnpm verify` and make sure it passes with zero warnings. It runs
+`pnpm verify:interface` (formatting, lint, types, tests and the build of every JS project) and
+`pnpm verify:rust` (rustfmt, clippy with warnings denied and the Rust tests, against the locked
+versions); run one of them alone while you work on that side.
 
 Then:
 
-- For anything visible, run the app with `pnpm dev` and confirm the change works, including
-  error states, in both the widget and the settings window when relevant. For the website,
-  check it with `pnpm --filter @pirates-parrot/site dev` at desktop and phone widths.
+- For anything visible, run the app with `pnpm dev:desktop` and confirm the change works,
+  including error states, in both the widget and the settings window when relevant. For the
+  website, check it with `pnpm dev:site` at desktop and phone widths.
 - Apply _One design system_ above: update the site, the README and its screenshots when the
   change shows there.
 - Update [README.md](README.md) when behavior, setup or commands change.

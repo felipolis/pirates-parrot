@@ -135,20 +135,23 @@ build.
 ### Commands
 
 ```sh
-pnpm install          # install the JavaScript dependencies of every project
-pnpm dev              # run the app in development mode
-pnpm build            # build optimized installers into target/release/bundle
+pnpm install            # install the JavaScript dependencies of every project
+pnpm dev:desktop        # run the app in development mode
+pnpm dev:site           # run the website at http://localhost:4321
+pnpm build:desktop      # build unsigned installers into target/release/bundle
+pnpm build:site         # build the website into apps/site/dist
 
-cargo test --workspace                                   # Rust tests
-cargo clippy --workspace --all-targets -- -D warnings    # Rust lints
-pnpm check && pnpm lint && pnpm format:check             # app, website and shared code
-pnpm test                                                # TypeScript tests
+pnpm verify             # every check: the two below
+pnpm verify:interface   # formatting, lint, types, tests and the build of every JS project
+pnpm verify:rust        # rustfmt, clippy and the Rust tests, against the locked versions
 ```
 
-You don't need to build an installer to try your changes. Keep `pnpm dev` running while you
-work: changes to the interface (`apps/desktop/src/`) show up instantly, and changes to the Rust
-code rebuild and restart the app on their own. The first run takes a few minutes to compile
-everything; later rebuilds take seconds. Use `pnpm build` only to produce the installers.
+You don't need to build an installer to try your changes. Keep `pnpm dev:desktop` running while
+you work: changes to the interface (`apps/desktop/src/`) show up instantly, and changes to the
+Rust code rebuild and restart the app on their own. The first run takes a few minutes to compile
+everything; later rebuilds take seconds. `pnpm build:desktop` skips signing the update bundles,
+which only the release workflow can do; its installers are for trying out a build, not for
+publishing. Other Tauri commands run through `pnpm tauri …`.
 
 To try the speech engine without the app, transcribe a WAV file with an installed model:
 
@@ -203,8 +206,8 @@ change.
 
 ```sh
 cp apps/site/.env.example apps/site/.env.local   # set GITHUB_REPOSITORY to owner/name
-pnpm --filter @pirates-parrot/site dev           # run it at http://localhost:4321
-pnpm --filter @pirates-parrot/site build         # build it into apps/site/dist
+pnpm dev:site                                    # run it at http://localhost:4321
+pnpm build:site                                  # build it into apps/site/dist
 ```
 
 The download buttons read the latest GitHub release while the site builds.

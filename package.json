@@ -7,14 +7,19 @@
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "scripts": {
-    "dev": "pnpm --filter @pirates-parrot/desktop tauri dev",
-    "build": "pnpm --filter @pirates-parrot/desktop tauri build",
+    "dev:desktop": "pnpm --filter @pirates-parrot/desktop tauri dev",
+    "dev:site": "pnpm --filter @pirates-parrot/site dev",
+    "build:desktop": "pnpm --filter @pirates-parrot/desktop tauri build --no-sign",
+    "build:site": "pnpm --filter @pirates-parrot/site build",
     "tauri": "pnpm --filter @pirates-parrot/desktop tauri",
-    "check": "pnpm --recursive check && tsc --project tools/tsconfig.json",
-    "test": "pnpm --recursive test",
+    "check": "pnpm --recursive run check && tsc --project tools/tsconfig.json",
+    "test": "pnpm --recursive run test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify": "pnpm verify:interface && pnpm verify:rust",
+    "verify:interface": "pnpm format:check && pnpm lint && pnpm check && pnpm test && pnpm --recursive run build",
+    "verify:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- --deny warnings && cargo test --workspace --locked"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
