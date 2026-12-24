@@ -144,6 +144,8 @@ pnpm build:site         # build the website into apps/site/dist
 pnpm verify             # every check: the two below
 pnpm verify:interface   # formatting, lint, types, tests and the build of every JS project
 pnpm verify:rust        # rustfmt, clippy and the Rust tests, against the locked versions
+
+pnpm clean:all          # free the disk: delete everything generated or downloaded
 ```
 
 You don't need to build an installer to try your changes. Keep `pnpm dev:desktop` running while
@@ -152,6 +154,13 @@ Rust code rebuild and restart the app on their own. The first run takes a few mi
 everything; later rebuilds take seconds. `pnpm build:desktop` skips signing the update bundles,
 which only the release workflow can do; its installers are for trying out a build, not for
 publishing. Other Tauri commands run through `pnpm tauri …`.
+
+Building fills the disk: Rust's `target` folder alone can pass 40 GB. `pnpm clean:all` deletes
+the builds, the installed dependencies, the speech models, the app's cache and logs, and Tauri's
+cache (shared with your other projects, which download again what they need). It keeps the app's
+settings and any `.env` file. An installed Pirate's Parrot uses the same models, so it will ask
+to download them again too. Close the app first, and run `pnpm install` before working on the
+project again.
 
 To try the speech engine without the app, transcribe a WAV file with an installed model:
 
@@ -178,7 +187,9 @@ packages/
                       website and by the release workflow
 crates/parrot-core/   Speech engine: microphone capture, streaming recognition,
                       model download and installation. No UI code.
-tools/release/        Script the release workflow runs to write the download guide
+tools/
+  clean.ts            Deletes everything generated or downloaded, for `pnpm clean:all`
+  release/            Script the release workflow runs to write the download guide
 docs/media/           Screenshots used in this README
 ```
 
