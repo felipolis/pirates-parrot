@@ -212,7 +212,7 @@ data folder.
 
 A parrot is one picture, a sheet with its eight poses, in
 [`packages/ui/src/parrot/art/`](packages/ui/src/parrot/art). The sheet is a transparent WebP of
-1792 × 896 pixels, four square poses per row, with the feet at the same spot in all of them:
+2400 × 1200 pixels, four square poses per row, with the feet at the same spot in all of them:
 
 | At rest | Eyes closed | Talking | Thinking |
 | ------- | ----------- | ------- | -------- |
