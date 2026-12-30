@@ -157,6 +157,26 @@ impl ModelStore {
         Ok(())
     }
 
+    /// Deletes every installed model, freeing the disk space they take. No
+    /// model may be loaded, since Windows keeps the files of a loaded one.
+    ///
+    /// A model leaves its place before any of its files is deleted, so one that
+    /// cannot be fully deleted is never mistaken for an installed one.
+    pub fn clear(&self) -> Result<()> {
+        for &id in ModelId::ALL {
+            let model = self.model_dir(id);
+            if !model.exists() {
+                continue;
+            }
+            let bin = tempfile::Builder::new()
+                .prefix(TEMP_PREFIX)
+                .tempdir_in(&self.root)?;
+            fs::rename(&model, bin.path().join(id.spec().folder))?;
+            bin.close()?;
+        }
+        Ok(())
+    }
+
     fn model_dir(&self, id: ModelId) -> PathBuf {
         self.root.join(id.spec().folder)
     }
@@ -210,6 +230,26 @@ mod tests {
 
         fs::remove_file(dir.join(DETECTOR)).unwrap();
         assert!(store.installed_files(MODEL).is_none());
+    }
+
+    #[test]
+    fn clearing_removes_every_installed_model() {
+        let root = tempfile::tempdir().unwrap();
+        let store = ModelStore::new(root.path());
+        for id in ModelId::ALL {
+            write_model(&root.path().join(id.spec().folder), "model");
+        }
+
+        store.clear().unwrap();
+
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn clearing_accepts_a_store_that_does_not_exist_yet() {
+        let root = tempfile::tempdir().unwrap();
+
+        ModelStore::new(root.path().join("models")).clear().unwrap();
     }
 
     #[test]

@@ -50,6 +50,8 @@ pub struct Dictation {
     recognizer: Option<JoinHandle<Result<String>>>,
     interrupter: Interrupter,
     cancelled: Arc<AtomicBool>,
+    /// Shows whoever wants to unload the model that it is in use.
+    _transcriber: Arc<Transcriber>,
 }
 
 impl Dictation {
@@ -88,6 +90,7 @@ impl Dictation {
             recognizer: Some(recognizer),
             interrupter,
             cancelled,
+            _transcriber: Arc::clone(transcriber),
         })
     }
 

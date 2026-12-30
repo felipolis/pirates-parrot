@@ -58,6 +58,7 @@ pub fn run() {
             commands::install_model,
             commands::cancel_model_install,
             commands::load_model,
+            commands::remove_model,
             commands::suspend_shortcut,
             commands::resume_shortcut,
             commands::set_widget_expanded,

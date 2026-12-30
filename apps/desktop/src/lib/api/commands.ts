@@ -29,6 +29,8 @@ export const cancelModelInstall = (): Promise<void> => invoke('cancel_model_inst
 
 export const loadModel = (): Promise<void> => invoke('load_model');
 
+export const removeModel = (): Promise<void> => invoke('remove_model');
+
 export const suspendShortcut = (): Promise<void> => invoke('suspend_shortcut');
 
 export const resumeShortcut = (): Promise<void> => invoke('resume_shortcut');

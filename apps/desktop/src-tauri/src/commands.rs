@@ -127,6 +127,13 @@ pub fn load_model(app: AppHandle, engine: State<'_, Engine>) -> Result<(), AppEr
     engine.load(&app)
 }
 
+/// Deletes the speech model from the disk. Two gigabytes can take a moment, so
+/// it runs on a blocking thread.
+#[tauri::command]
+pub async fn remove_model(app: AppHandle) -> Result<(), AppError> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<Engine>().remove(&app)).await?
+}
+
 #[tauri::command]
 pub fn suspend_shortcut(app: AppHandle) -> Result<(), AppError> {
     shortcut::suspend(&app)

@@ -15,6 +15,9 @@ pub enum AppError {
     #[error("the speech model is already being prepared")]
     ModelBusy,
 
+    #[error("the parrot is using its speech model; finish the dictation first")]
+    ModelInUse,
+
     #[error("\"{0}\" is not a valid shortcut")]
     InvalidShortcut(String),
 

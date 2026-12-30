@@ -108,6 +108,15 @@ impl Engine {
         })
     }
 
+    /// Unloads the model and deletes it from the disk. Fails while a dictation
+    /// is using it. Blocks until the files are gone.
+    pub fn remove(&self, app: &AppHandle) -> Result<(), AppError> {
+        self.claim_job()?;
+        let removed = self.remove_now(app);
+        self.release_job();
+        removed
+    }
+
     /// Stops the download under way.
     pub fn cancel_install(&self) {
         if let Some(cancel) = &self.lock().job {
@@ -120,20 +129,69 @@ impl Engine {
         app: &AppHandle,
         job: impl FnOnce(&Self, &AppHandle, &AtomicBool) + Send + 'static,
     ) -> Result<(), AppError> {
+        let cancel = self.claim_job()?;
+        let app = app.clone();
+        spawn_blocking(move || {
+            let engine = app.state::<Self>();
+            job(&engine, &app, &cancel);
+            engine.release_job();
+        });
+        Ok(())
+    }
+
+    /// Reserves the right to work on the model, so that only one job does.
+    /// Returns the flag that cancels the job.
+    fn claim_job(&self) -> Result<Arc<AtomicBool>, AppError> {
         let mut inner = self.lock();
         if inner.job.is_some() {
             return Err(AppError::ModelBusy);
         }
         let cancel = Arc::new(AtomicBool::new(false));
         inner.job = Some(Arc::clone(&cancel));
+        Ok(cancel)
+    }
 
-        let app = app.clone();
-        spawn_blocking(move || {
-            let engine = app.state::<Self>();
-            job(&engine, &app, &cancel);
-            engine.lock().job = None;
-        });
-        Ok(())
+    fn release_job(&self) {
+        self.lock().job = None;
+    }
+
+    fn remove_now(&self, app: &AppHandle) -> Result<(), AppError> {
+        let (id, processor) = pick_model()?;
+        self.unload()?;
+        let removed = self.store.clear();
+        match &removed {
+            Ok(()) => log::info!("speech model removed"),
+            Err(error) => log::error!("could not remove the speech model: {error}"),
+        }
+        // A model that could not be moved away is whole, and works as before.
+        if self.store.installed_files(id).is_some() {
+            self.load_now(app);
+        } else {
+            let model = describe(id, &processor);
+            self.set_status(app, EngineStatus::NotInstalled { model });
+        }
+        Ok(removed?)
+    }
+
+    /// Lets go of the loaded model, unless a dictation is using it.
+    fn unload(&self) -> Result<(), AppError> {
+        let mut inner = self.lock();
+        let Some(transcriber) = inner.transcriber.take() else {
+            return Ok(());
+        };
+        // Every other reference belongs to a dictation, and new ones are only
+        // handed out under this lock.
+        match Arc::try_unwrap(transcriber) {
+            Ok(unused) => {
+                drop(inner);
+                drop(unused);
+                Ok(())
+            }
+            Err(in_use) => {
+                inner.transcriber = Some(in_use);
+                Err(AppError::ModelInUse)
+            }
+        }
     }
 
     fn load_now(&self, app: &AppHandle) {
