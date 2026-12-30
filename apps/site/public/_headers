@@ -1,0 +1,4 @@
+# Files built by Astro have a hash of their content in the name, so a browser
+# can keep them without ever asking again.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

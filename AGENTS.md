@@ -185,6 +185,10 @@ guessing.
   and a tag is a space. Don't switch back to the JSX default, which drops it.
 - Style with scoped `<style>` blocks and the shared tokens. Fonts are bundled through the
   `@fontsource` packages imported in `theme.css`, so the site never calls a font service.
+  `Page.astro` preloads the ones in `fonts.ts`: without that, the text shows in a system font
+  for a moment and then jumps. A new font for the top of the page goes there too.
+- `public/_headers` lets browsers keep everything in `/_astro/` for good, since those names carry
+  a hash. Never put a file there under a name that stays the same when its content changes.
 - Icons are bundled with the site through `Icon.svelte`. Never load them from a CDN, and keep
   the Font Awesome attribution in the footer.
 - Motion stays gentle and always respects `prefers-reduced-motion`. Use the shared `reveal`

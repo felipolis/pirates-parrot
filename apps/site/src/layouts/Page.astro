@@ -1,6 +1,7 @@
 ---
 // The document around every page: metadata, the app's icon and the styles.
 import { getImage } from 'astro:assets';
+import { fontFiles } from '@pirates-parrot/ui/fonts';
 import icon from '@pirates-parrot/ui/icon.png';
 import '../styles/global.css';
 
@@ -24,6 +25,9 @@ const touchIcon = await getImage({ src: icon, width: 180, format: 'png' });
     <meta name="theme-color" content="#d5eeec" />
     <link rel="icon" href={favicon.src} type="image/png" />
     <link rel="apple-touch-icon" href={touchIcon.src} />
+    {fontFiles.map((file) => (
+      <link rel="preload" href={file} as="font" type="font/woff2" crossorigin />
+    ))}
     <title>{title}</title>
   </head>
   <body>
