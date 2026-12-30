@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/felipolis/pirates-parrot/compare/v0.3.0...v0.4.0) (2026-12-30)
+
+
+### Features
+
+* dictate with Cohere Transcribe 2, with live text that corrects itself ([afa0167](https://github.com/felipolis/pirates-parrot/commit/afa01673dc9835a327c307596388c74bdc31f1c5))
+* give the app, the website and the parrots a brighter new look ([05adfc4](https://github.com/felipolis/pirates-parrot/commit/05adfc4df776de9eb7e9e2e270d7c127dfd5c102))
+* remove the speech model from the computer ([19b5061](https://github.com/felipolis/pirates-parrot/commit/19b5061530a44c77fdb7d36091d7950848bc187a))
+
+
+### Bug Fixes
+
+* keep the invisible area next to the parrot from taking clicks ([80c9616](https://github.com/felipolis/pirates-parrot/commit/80c961661841d5318e7a221f77f178c08959857f))
+* sharpen the drawings on high-density screens ([7a77fb5](https://github.com/felipolis/pirates-parrot/commit/7a77fb5c61adeb98852dcc302e69778a70282a6a))
+* show the website in its own lettering from the first paint ([e7bd6f6](https://github.com/felipolis/pirates-parrot/commit/e7bd6f60204e5c8967e49fc1370d1c7e69cdd8c9))
+
 ## [0.3.0](https://github.com/felipolis/pirates-parrot/compare/v0.2.0...v0.3.0) (2026-11-29)
 
 
