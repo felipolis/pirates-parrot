@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::{
-    AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent,
+    AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl,
+    WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 use super::layout::{self, Corner, Rect};
@@ -66,6 +66,7 @@ pub fn create(app: &AppHandle) -> Result<(), AppError> {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("widget.html".into()))
         .title("Pirate's Parrot")
         .inner_size(COMPACT_SIZE.0, COMPACT_SIZE.1)
+        .min_inner_size(COMPACT_SIZE.0, COMPACT_SIZE.1)
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -78,6 +79,9 @@ pub fn create(app: &AppHandle) -> Result<(), AppError> {
         .visible(false)
         .build()?;
 
+    // Windows creates no window this narrow, and the invisible strip next to the
+    // parrot would take clicks. Its own minimum size counts only from here on.
+    window.set_size(LogicalSize::new(COMPACT_SIZE.0, COMPACT_SIZE.1))?;
     let start = initial_position(app)?;
     window.set_position(PhysicalPosition::new(start.0, start.1))?;
     window.show()?;
