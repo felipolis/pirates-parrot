@@ -1,5 +1,7 @@
 ---
 // What people ask before they install it. Plain <details>, so it needs no script.
+import { Image } from 'astro:assets';
+import lookout from '../assets/scenes/lookout.webp';
 import Section from './Section.astro';
 
 interface Props {
@@ -9,80 +11,108 @@ interface Props {
 const { repositoryUrl } = Astro.props;
 ---
 
-<Section id="questions" title="Questions from the crew">
-  <div class="questions reveal">
-    <details>
-      <summary>Does it need the internet?</summary>
-      <p>
-        Only once, to download its speech model: 2.35 GB if your computer has a capable graphics
-        card, 529 MB if not. After that, dictation works offline. A few times a day it also asks
-        GitHub whether a new version is out, which you can turn off in its settings.
-      </p>
-    </details>
-    <details>
-      <summary>Where does my voice go?</summary>
-      <p>
-        Nowhere. The audio is turned into text in your computer’s memory and never saved. The text
-        goes to your clipboard and to the window you were typing in, and nowhere else.
-      </p>
-    </details>
-    <details>
-      <summary>Which languages does it understand?</summary>
-      <p>
-        English, Portuguese, Spanish, French, German, Italian, Dutch, Greek, Polish, Arabic,
-        Chinese, Japanese, Korean and Vietnamese. Leave it on automatic and it works out which one
-        you are speaking, with punctuation and capital letters.
-      </p>
-    </details>
-    <details>
-      <summary>Does it work with Claude Code, Codex and the rest?</summary>
-      <p>
-        Yes. It pastes into whatever window has the cursor, so it works with any terminal, editor,
-        chat app or web page, and with any coding agent that reads what you type.
-      </p>
-    </details>
-    <details>
-      <summary>Do I need a powerful computer?</summary>
-      <p>
-        No graphics card needed: on a common laptop it uses a smaller model that keeps up with you
-        just the same. With a graphics card of 4 GB or more, or a Mac with Apple silicon, it uses a
-        larger and even more accurate one.
-      </p>
-    </details>
-    <details>
-      <summary>Why does my system warn me when I open it?</summary>
-      <p>
-        The installers aren’t code-signed yet, so Windows and macOS ask you to confirm the first
-        launch. <a href={`${repositoryUrl}#download`}>Here’s what to click.</a>
-      </p>
-    </details>
-    <details>
-      <summary>Is it really free?</summary>
-      <p>
-        Yes: no account, no subscription, no ads. It’s open source under the MIT license, and the
-        code is <a href={repositoryUrl}>on GitHub</a>.
-      </p>
-    </details>
+<Section id="questions" title="Questions, matey?">
+  <div class="columns">
+    <Image class="art reveal" src={lookout} alt="" width={380} densities={[1, 1.5]} />
+    <div class="questions reveal">
+      <details>
+        <summary>Does it need the internet?</summary>
+        <p>
+          Only once, to download its speech model: 2.35 GB if your computer has a capable graphics
+          card, 529 MB if not. After that, dictation works offline. A few times a day it also asks
+          GitHub whether a new version is out, which you can turn off in its settings.
+        </p>
+      </details>
+      <details>
+        <summary>Can I get the disk space back?</summary>
+        <p>
+          Yes. One button in the settings removes the speech model from your computer, and another
+          downloads it again whenever you want the parrot to listen.
+        </p>
+      </details>
+      <details>
+        <summary>Where does my voice go?</summary>
+        <p>
+          Nowhere. The audio is turned into text in your computer’s memory and never saved. The text
+          goes to your clipboard and to the window you were typing in, and nowhere else.
+        </p>
+      </details>
+      <details>
+        <summary>Which languages does it understand?</summary>
+        <p>
+          English, Portuguese, Spanish, French, German, Italian, Dutch, Greek, Polish, Arabic,
+          Chinese, Japanese, Korean and Vietnamese. Leave it on automatic and it works out which one
+          you are speaking, with punctuation and capital letters.
+        </p>
+      </details>
+      <details>
+        <summary>Does it work with Claude Code, Codex and the rest?</summary>
+        <p>
+          Yes. It pastes into whatever window has the cursor, so it works with any terminal, editor,
+          chat app or web page, and with any coding agent that reads what you type.
+        </p>
+      </details>
+      <details>
+        <summary>Do I need a powerful computer?</summary>
+        <p>
+          No graphics card needed: on a common laptop it uses a smaller model that keeps up with you
+          just the same. With a graphics card of 4 GB or more, or a Mac with Apple silicon, it uses
+          a larger and even more accurate one.
+        </p>
+      </details>
+      <details>
+        <summary>Why does my system warn me when I open it?</summary>
+        <p>
+          The installers aren’t code-signed yet, so Windows and macOS ask you to confirm the first
+          launch. <a href={`${repositoryUrl}#download`}>Here’s what to click.</a>
+        </p>
+      </details>
+      <details>
+        <summary>Is it really free?</summary>
+        <p>
+          Yes: no account, no subscription, no ads. It’s open source under the MIT license, and the
+          code is <a href={repositoryUrl}>on GitHub</a>.
+        </p>
+      </details>
+    </div>
   </div>
 </Section>
 
 <style>
+  .columns {
+    display: grid;
+    gap: 40px;
+  }
+
+  .columns :global(.art) {
+    justify-self: center;
+    width: min(70%, 380px);
+    height: auto;
+  }
+
+  @media (min-width: 900px) {
+    .columns {
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 64px;
+    }
+
+    .columns :global(.art) {
+      position: sticky;
+      top: 110px;
+      width: 100%;
+    }
+  }
+
   .questions {
     display: grid;
+    align-content: start;
     gap: 12px;
-    max-width: 780px;
   }
 
   details {
-    border: 1px solid var(--terminal-line);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--sea) 70%, transparent);
-    transition: border-color 150ms ease;
-  }
-
-  details[open],
-  details:hover {
-    border-color: var(--brass);
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
   summary {
@@ -90,10 +120,11 @@ const { repositoryUrl } = Astro.props;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 16px 20px;
-    color: var(--foam);
-    font-family: var(--font-print);
-    font-size: 21px;
+    padding: 18px 18px 18px 24px;
+    border-radius: inherit;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.35;
     list-style: none;
     cursor: pointer;
   }
@@ -102,14 +133,18 @@ const { repositoryUrl } = Astro.props;
     display: none;
   }
 
-  /* A brass plus that turns into a cross when the answer is open. */
+  /* A plus that turns into a cross when the answer is open. */
   summary::after {
     content: '+';
+    display: grid;
     flex: none;
-    color: var(--brass-light);
-    font-family: var(--font-body);
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: var(--sun);
     font-size: 26px;
-    font-weight: 300;
+    font-weight: 700;
     line-height: 1;
     transition: transform 200ms ease;
   }
@@ -119,17 +154,16 @@ const { repositoryUrl } = Astro.props;
   }
 
   details p {
-    padding: 0 20px 18px;
-    color: var(--foam-soft);
+    padding: 0 24px 22px;
+    color: var(--ink-soft);
   }
 
   details a {
-    color: var(--brass-light);
-    text-underline-offset: 3px;
+    color: var(--lagoon-deep);
+    font-weight: 700;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    details,
     summary::after {
       transition: none;
     }

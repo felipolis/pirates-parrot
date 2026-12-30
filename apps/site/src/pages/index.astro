@@ -21,7 +21,7 @@ const release = await getLatestRelease();
   title="Pirate’s Parrot — talk to your terminal"
   description="A little desktop parrot that turns your voice into text as you speak and pastes it wherever you are typing. Runs entirely on your computer. Free and open source."
 >
-  <SiteHeader repositoryUrl={REPOSITORY_URL} logo={DEFAULT_SKIN} />
+  <SiteHeader repositoryUrl={REPOSITORY_URL} />
   <main>
     <Hero release={release} repositoryUrl={REPOSITORY_URL} parrot={DEFAULT_SKIN} />
     <WorksWith />
@@ -30,7 +30,7 @@ const release = await getLatestRelease();
     <Privacy />
     <Crew />
     <Questions repositoryUrl={REPOSITORY_URL} />
-    <Closing release={release} repositoryUrl={REPOSITORY_URL} parrot={DEFAULT_SKIN} />
+    <Closing release={release} repositoryUrl={REPOSITORY_URL} />
   </main>
   <SiteFooter repositoryUrl={REPOSITORY_URL} releasesUrl={RELEASES_URL} />
 </Page>

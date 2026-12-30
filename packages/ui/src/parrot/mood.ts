@@ -1,14 +1,16 @@
-/** What the parrot is up to, which drives its animation. */
+/** What the parrot is up to, which picks its pose and how it moves. */
 export type Mood =
   /** Waiting for the user: breathes and blinks. */
   | 'idle'
-  /** Recording: leans in and moves its beak with the user's voice. */
+  /** Recording: sways and opens its beak with the user's voice. */
   | 'listening'
   /** Transcribing the last words. */
   | 'thinking'
-  /** The text was delivered: flaps its wings. */
+  /** The text was delivered: hops with both wings up. */
   | 'happy'
-  /** Something went wrong: ruffles its feathers. */
-  | 'error'
+  /** Something went wrong. */
+  | 'sorry'
   /** The speech model is not available yet. */
-  | 'sleeping';
+  | 'sleeping'
+  /** Says hello with a wink. */
+  | 'waving';

@@ -10,6 +10,8 @@
 </script>
 
 <script lang="ts">
+  import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+  import Icon from '@pirates-parrot/ui/Icon.svelte';
   import type { Corner, DictationPhase, LiveTranscript } from '../lib/api/types';
 
   interface Props {
@@ -46,7 +48,7 @@
   }
 </script>
 
-<section class="bubble parchment {corner}">
+<section class="bubble {corner}">
   <header class="status {tone}">
     <span class="dot" aria-hidden="true"></span>
     <!-- Only the status is announced: the timer and the live transcript change
@@ -56,217 +58,203 @@
       <span class="elapsed" aria-hidden="true">{formatElapsed(elapsedMs)}</span>
       <div class="actions">
         <button class="action discard" title="Discard" aria-label="Discard" onclick={onDiscard}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+          <Icon icon={faXmark} size={15} />
         </button>
         <button class="action finish" title="Done" aria-label="Done" onclick={onFinish}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+          <Icon icon={faCheck} size={14} />
         </button>
       </div>
     {/if}
   </header>
 
-  <p class="text" class:placeholder={isSilent} bind:this={textElement}>
-    {#if !isSilent}
+  {#if !isSilent}
+    <p class="text" bind:this={textElement}>
       {transcript.confirmed} <span class="tentative">{transcript.tentative}</span>
-    {:else if phase === 'listening'}
-      Speak up, I’m all ears…
-    {/if}
-  </p>
+    </p>
+  {:else if phase === 'listening'}
+    <p class="text placeholder">Speak up, I’m all ears…</p>
+  {/if}
 </section>
 
 <style>
   .bubble {
+    --edge: 1.5px solid var(--line);
+
     position: absolute;
-    left: 8px;
-    right: 8px;
+    left: 10px;
+    right: 10px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 10px 14px 12px;
-    border: 1.5px solid var(--ink);
-    border-radius: 16px;
-    box-shadow:
-      inset 0 0 0 3px rgb(51 36 26 / 8%),
-      0 6px 16px rgb(4 18 28 / 40%);
+    gap: 4px;
+    max-height: 130px;
+    padding: 12px 12px 14px 18px;
+    border: var(--edge);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: 0 5px 14px rgb(10 20 45 / 22%);
   }
 
-  /* The bubble sits on the side of the parrot facing the screen center. */
+  /*
+    The bubble sits on the side of the parrot facing the screen center and grows
+    away from it.
+  */
   .bottomLeft,
   .bottomRight {
-    top: 8px;
-    bottom: 88px;
+    bottom: 106px;
   }
 
   .topLeft,
   .topRight {
-    top: 88px;
-    bottom: 8px;
+    top: 106px;
   }
 
-  /* Tail pointing at the parrot's head. */
+  /* Tail pointing at the parrot: the outer half of a rounded diamond. */
   .bubble::after {
     content: '';
     position: absolute;
-    width: 14px;
-    height: 14px;
-    border: 1.5px solid var(--ink);
-    /* The bubble's edge is darkened by its grain and inner shadow. */
-    background: color-mix(in srgb, var(--parchment) 80%, var(--ink-soft));
+    width: 18px;
+    height: 18px;
+    background: var(--surface);
     transform: rotate(45deg);
   }
 
-  /*
-    Only the half of the diamond outside the bubble is drawn, plus a sliver
-    that covers the bubble's border so the tail joins it seamlessly.
-  */
   .bottomLeft::after,
   .bottomRight::after {
-    bottom: -8.5px;
-    border-top: none;
-    border-left: none;
-    clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 82%, 82% 0);
+    bottom: -9px;
+    border-right: var(--edge);
+    border-bottom: var(--edge);
+    border-bottom-right-radius: 5px;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
   }
 
   .topLeft::after,
   .topRight::after {
-    top: -8.5px;
-    border-bottom: none;
-    border-right: none;
-    clip-path: polygon(0 0, 100% 0, 100% 18%, 18% 100%, 0 100%);
+    top: -9px;
+    border-top: var(--edge);
+    border-left: var(--edge);
+    border-top-left-radius: 5px;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
   }
 
   .bottomLeft::after,
   .topLeft::after {
-    left: 33px;
+    left: 28px;
   }
 
   .bottomRight::after,
   .topRight::after {
-    right: 33px;
+    right: 28px;
   }
 
   .status {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 24px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid rgb(51 36 26 / 25%);
-    color: var(--ink-soft);
-    font-family: var(--font-print-caps);
-    font-size: 15px;
+    gap: 9px;
+    min-height: 32px;
+    padding-right: 4px;
   }
 
   .dot {
-    width: 9px;
-    height: 9px;
     flex: none;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     background: var(--ink-faint);
   }
 
   .live .dot {
-    background: var(--scarlet);
-    box-shadow: 0 0 0 3px rgb(181 53 42 / 20%);
+    background: var(--coral);
+    box-shadow: 0 0 0 4px var(--coral-wash);
     animation: pulse 1.2s ease-in-out infinite;
   }
 
   .success {
-    color: var(--kelp);
+    color: var(--lagoon-deep);
   }
 
   .success .dot {
-    background: var(--kelp);
+    background: var(--lagoon);
   }
 
   .error {
-    color: var(--scarlet);
+    color: var(--coral-deep);
   }
 
   .error .dot {
-    background: var(--scarlet);
+    background: var(--coral);
   }
 
   .label {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1.3;
+  }
+
+  /* Messages from the backend start in lower case. */
+  .label::first-letter {
+    text-transform: uppercase;
   }
 
   .elapsed {
-    color: var(--ink-faint);
-    font-family: var(--font-body);
-    font-size: 12px;
+    color: var(--ink-soft);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
   }
 
   .actions {
     display: flex;
-    gap: 5px;
+    gap: 7px;
     margin-left: auto;
   }
 
   .action {
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     padding: 0;
-    border: 1.5px solid var(--ink);
-    border-radius: 50%;
-    background: rgb(255 250 235 / 60%);
-    color: var(--ink);
+    border: none;
+    border-radius: 11px;
+    background: var(--canvas);
+    color: var(--ink-soft);
   }
 
   .action:hover {
-    background: var(--parchment-light);
+    color: var(--ink);
   }
 
   .finish,
   .finish:hover {
-    background: var(--teal-ink);
-    box-shadow: 0 2px 0 var(--ink);
-    color: var(--parchment-light);
+    background: var(--lagoon);
+    box-shadow: 0 3px 0 var(--lagoon-base);
+    color: var(--on-vivid);
   }
 
-  .action svg {
-    width: 12px;
-    height: 12px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .finish:active {
+    box-shadow: 0 1px 0 var(--lagoon-base);
+    transform: translateY(2px);
   }
 
   .text {
-    flex: 1;
-    margin: 0;
     overflow-y: auto;
+    padding-right: 6px;
     scrollbar-width: none;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    line-height: 1.45;
-    word-wrap: break-word;
+    line-height: 1.4;
+    overflow-wrap: break-word;
   }
 
   /* Words the parrot has heard only once and may still correct. */
-  .tentative {
-    color: var(--ink-faint);
-  }
-
+  .tentative,
   .placeholder {
     color: var(--ink-faint);
-    font-family: var(--font-print);
-    font-size: 16px;
-    font-style: italic;
-    font-weight: 400;
   }
 
   @keyframes pulse {
     50% {
-      opacity: 0.4;
+      opacity: 0.45;
     }
   }
 

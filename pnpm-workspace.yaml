@@ -9,9 +9,7 @@ packages:
 # `catalog:` so the app and the website never drift apart.
 catalog:
   '@fontsource-variable/nunito': ^5.3.0
-  '@fontsource/im-fell-english': ^5.3.0
-  '@fontsource/im-fell-english-sc': ^5.3.0
-  '@fontsource/pirata-one': ^5.3.0
+  '@fontsource/bagel-fat-one': ^5.3.0
   '@fortawesome/fontawesome-common-types': ^7.3.1
   '@fortawesome/free-solid-svg-icons': ^7.3.1
   '@types/node': ^26.6.6

@@ -52,7 +52,7 @@
   const mood = $derived(currentMood());
 
   function currentMood(): Mood {
-    if (feedback?.tone === 'error' || engineFailed) return 'error';
+    if (feedback?.tone === 'error' || engineFailed) return 'sorry';
     if (feedback?.tone === 'success') return 'happy';
     if (app.phase === 'listening') return 'listening';
     if (app.phase === 'finishing') return 'thinking';
@@ -64,7 +64,7 @@
       case 'delivered':
         return { tone: 'success', message: result.pasted ? 'Pasted!' : 'Copied to clipboard' };
       case 'empty':
-        return { tone: 'neutral', message: "Didn't catch that." };
+        return { tone: 'neutral', message: 'I didn’t catch that.' };
       case 'failed':
         return { tone: 'error', message: result.message };
     }
@@ -243,7 +243,7 @@
     onclick={onParrotClick}
     oncontextmenu={onParrotContextMenu}
   >
-    <Parrot {skin} {mood} {level} size={80} />
+    <Parrot {skin} {mood} {level} size={96} />
   </button>
 </main>
 
@@ -270,8 +270,6 @@
     position: absolute;
     width: 96px;
     height: 96px;
-    display: grid;
-    place-items: center;
     padding: 0;
     border: none;
     background: none;

@@ -1,0 +1,136 @@
+/*
+  The look of Pirate's Parrot, shared by the desktop app and the website: a
+  sunny bay in flat, vivid colors taken from the parrots themselves, white
+  cards, chunky rounded lettering and buttons that ask to be pressed.
+
+  Import it before a project's own styles. Everything is bundled, so nothing
+  is ever fetched from a font service.
+*/
+
+@import '@fontsource-variable/nunito/wght.css';
+@import '@fontsource/bagel-fat-one/latin-400.css';
+
+:root {
+  /* For large titles only: it has a single weight, too heavy for small text. */
+  --font-display: 'Bagel Fat One', 'Nunito Variable', system-ui, sans-serif;
+  --font-body: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Text, from the captain's hat. */
+  --ink: #16233f;
+  --ink-soft: #55617d;
+  --ink-faint: #7b869f;
+
+  /* Text on the vivid colors, which are the same by day and by night. */
+  --on-vivid: #16233f;
+
+  /* A navy panel and the text on it. */
+  --navy: #16233f;
+  --on-navy: #ffffff;
+  --on-navy-soft: #bcc8e2;
+
+  /* The page, the cards on it and the lines between things. */
+  --canvas: #fff8ec;
+  --surface: #ffffff;
+  --line: #eadfcb;
+
+  /*
+    The parrots' colors. Each has a light tint for big blocks, a wash for small
+    backgrounds and a deep shade that is readable as text on the wash and on the
+    surface.
+  */
+  --lagoon: #35bdb2;
+  --lagoon-light: #a4e8e0;
+  --lagoon-wash: #d2f4ef;
+  --lagoon-deep: #0c6f69;
+  /* The base of a button in this color. */
+  --lagoon-base: #1b8f86;
+  --coral: #ff5d50;
+  --coral-light: #ffc9c0;
+  --coral-wash: #ffe3dd;
+  --coral-deep: #b8281f;
+  --sun: #ffc93c;
+  --sun-light: #ffdf8a;
+  --sun-wash: #fff0c4;
+  --sun-deep: #7d5600;
+  --lilac-wash: #e8e2ff;
+  --lilac-deep: #4d3fa3;
+
+  /* The main action. The base is the edge a pressed button sinks into. */
+  --action: #16233f;
+  --action-base: #070d1c;
+  --on-action: #ffffff;
+
+  /* How something is going. */
+  --good: #1f9d57;
+  --pending: #d98a00;
+
+  /* What takes something away. */
+  --danger: #c9362c;
+  --danger-base: #8a1d17;
+
+  --radius-small: 12px;
+  --radius: 20px;
+  --radius-large: 32px;
+  --shadow: 0 1px 2px rgb(22 35 63 / 6%), 0 8px 24px rgb(22 35 63 / 8%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--lagoon);
+  outline-offset: 2px;
+}
+
+/* Text for screen readers only, such as a label the layout already implies. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

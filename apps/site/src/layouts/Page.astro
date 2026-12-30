@@ -1,11 +1,7 @@
 ---
-// The document around every page: metadata, the desktop app's typefaces
-// (bundled, so the site never calls a font service) and the global styles.
-import '@fontsource-variable/nunito/wght.css';
-import '@fontsource/im-fell-english/latin-400.css';
-import '@fontsource/im-fell-english/latin-400-italic.css';
-import '@fontsource/im-fell-english-sc/latin-400.css';
-import '@fontsource/pirata-one/latin-400.css';
+// The document around every page: metadata, the app's icon and the styles.
+import { getImage } from 'astro:assets';
+import icon from '@pirates-parrot/ui/icon.png';
 import '../styles/global.css';
 
 interface Props {
@@ -14,6 +10,8 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+const favicon = await getImage({ src: icon, width: 64, format: 'png' });
+const touchIcon = await getImage({ src: icon, width: 180, format: 'png' });
 ---
 
 <!doctype html>
@@ -22,9 +20,10 @@ const { title, description } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <!-- The page background, --sea-deep in global.css. -->
-    <meta name="theme-color" content="#07121c" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The top of the page, --bay-sky in global.css. -->
+    <meta name="theme-color" content="#d5eeec" />
+    <link rel="icon" href={favicon.src} type="image/png" />
+    <link rel="apple-touch-icon" href={touchIcon.src} />
     <title>{title}</title>
   </head>
   <body>

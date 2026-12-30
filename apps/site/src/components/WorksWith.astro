@@ -23,12 +23,12 @@ const DESTINATIONS: { label: string; icon: IconDefinition }[] = [
 
 <section class="strip reveal" aria-labelledby="works-with-title">
   <h2 id="works-with-title" class="title">
-    Lands wherever you type
+    It writes wherever you type
   </h2>
   <ul class="destinations">
     {DESTINATIONS.map(({ label, icon }) => (
       <li class="destination">
-        <Icon icon={icon} size={17} fixedWidth />
+        <Icon icon={icon} size={19} fixedWidth />
         {label}
       </li>
     ))}
@@ -39,18 +39,15 @@ const DESTINATIONS: { label: string; icon: IconDefinition }[] = [
   .strip {
     display: grid;
     justify-items: center;
-    gap: 22px;
+    gap: 24px;
     max-width: var(--page-width);
     margin: 0 auto;
-    padding: clamp(36px, 6vw, 64px) var(--gutter) 0;
+    padding: clamp(56px, 7vw, 84px) var(--gutter) 0;
     text-align: center;
   }
 
   .title {
-    color: var(--foam-faint);
-    font-family: var(--font-print-caps);
-    font-size: 18px;
-    letter-spacing: 0.04em;
+    font-size: clamp(26px, 3vw, 34px);
   }
 
   .destinations {
@@ -66,30 +63,23 @@ const DESTINATIONS: { label: string; icon: IconDefinition }[] = [
   .destination {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 9px 18px;
-    border: 1px solid var(--terminal-line);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--sea) 70%, transparent);
-    color: var(--foam-soft);
-    font-weight: 700;
-    transition:
-      border-color 150ms ease,
-      color 150ms ease;
-  }
-
-  .destination:hover {
-    border-color: var(--brass);
-    color: var(--foam);
+    gap: 11px;
+    padding: 12px 20px;
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-weight: 800;
   }
 
   .destination :global(svg) {
-    color: var(--brass-light);
+    color: var(--lagoon-deep);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .destination {
-      transition: none;
-    }
+  .destination:nth-child(3n + 2) :global(svg) {
+    color: var(--coral-deep);
+  }
+
+  .destination:nth-child(3n) :global(svg) {
+    color: var(--sun-deep);
   }
 </style>

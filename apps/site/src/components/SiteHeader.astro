@@ -1,33 +1,35 @@
 ---
-// Floats over the opening scene.
+// A floating bar that follows the reader down the page.
 import { faGithub } from '@fortawesome/free-brands-svg-icons';
 import Icon from '@pirates-parrot/ui/Icon.svelte';
-import Parrot from '@pirates-parrot/ui/Parrot.svelte';
-import type { ParrotSkin } from '@pirates-parrot/ui/skins';
+import icon from '@pirates-parrot/ui/icon.png';
+import { Image } from 'astro:assets';
 
 interface Props {
   repositoryUrl: string;
-  /** The parrot used as the logo. */
-  logo: ParrotSkin;
 }
 
-const { repositoryUrl, logo } = Astro.props;
+const { repositoryUrl } = Astro.props;
 ---
 
 <header id="top" class="header">
   <div class="bar">
     <a class="brand" href="#top">
-      <span class="logo" aria-hidden="true">
-        <Parrot skin={logo} size={36} />
-      </span>
+      <Image src={icon} alt="" width={42} height={42} densities={[1, 2]} loading="eager" />
       Pirate’s Parrot
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#how-it-works">How it works</a>
-      <a href="#crew">The crew</a>
-      <a href="#questions">Questions</a>
+      <a class="section-link" href="#how-it-works">
+        How it works
+      </a>
+      <a class="section-link" href="#crew">
+        The crew
+      </a>
+      <a class="section-link" href="#questions">
+        Questions
+      </a>
       <a class="github" href={repositoryUrl}>
-        <Icon icon={faGithub} size={15} fixedWidth />
+        <Icon icon={faGithub} size={18} fixedWidth />
         GitHub
       </a>
     </nav>
@@ -36,65 +38,77 @@ const { repositoryUrl, logo } = Astro.props;
 
 <style>
   .header {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 1;
+    position: sticky;
+    top: 14px;
+    z-index: 2;
+    height: 0;
+    padding: 0 clamp(12px, 3vw, 32px);
   }
 
   .bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: 20px;
     max-width: var(--page-width);
+    height: 66px;
     margin: 0 auto;
-    padding: 22px var(--gutter);
+    padding: 0 12px 0 14px;
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-family: var(--font-flag);
-    font-size: 26px;
+    gap: 12px;
+    font-family: var(--font-display);
+    font-size: 23px;
     text-decoration: none;
-  }
-
-  .logo {
-    display: flex;
+    white-space: nowrap;
   }
 
   .nav {
     display: flex;
     align-items: center;
-    gap: clamp(16px, 3vw, 32px);
-    font-size: 15px;
-    font-weight: 700;
+    gap: 4px;
+    font-size: 16px;
+    font-weight: 800;
   }
 
   .nav a {
-    color: var(--foam-soft);
-    text-decoration: none;
-    transition: color 150ms ease;
-  }
-
-  .nav a:hover {
-    color: var(--foam);
-  }
-
-  .github {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 14px;
-    border: 1.5px solid color-mix(in srgb, var(--foam) 25%, transparent);
-    border-radius: 999px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+
+  .nav a:hover {
+    background: var(--canvas);
+  }
+
+  .nav .github,
+  .nav .github:hover {
+    margin-left: 6px;
+    background: var(--sun);
   }
 
   /* On narrow screens only the way to the code stays. */
-  @media (max-width: 560px) {
-    .nav a:not(.github) {
-      display: none;
+  @media (max-width: 760px) {
+    .section-link {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .brand {
+      font-size: 19px;
+      gap: 8px;
     }
   }
 

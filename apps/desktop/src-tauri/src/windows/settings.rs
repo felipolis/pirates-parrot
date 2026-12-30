@@ -9,10 +9,14 @@ use crate::shortcut;
 
 const LABEL: &str = "settings";
 
-/// The settings page's sea color (`--sea-deep` in `src/styles/base.css`),
-/// painted before the page loads so the window never flashes white.
-const SEA_AT_NIGHT: Color = Color(7, 18, 28, 255);
-const SEA_BY_DAY: Color = Color(27, 87, 99, 255);
+/// Logical size. The page is laid out for exactly this space, so the window
+/// cannot be resized.
+const SIZE: (f64, f64) = (860.0, 580.0);
+
+/// The page's background (`--canvas` in `packages/ui/src/theme.css` and in
+/// `src/styles/base.css`), painted before it loads so the window never flashes.
+const LIGHT_CANVAS: Color = Color(255, 248, 236, 255);
+const DARK_CANVAS: Color = Color(15, 24, 44, 255);
 
 /// Opens the settings window from an event handler, such as a menu click.
 /// Building a window inside one can deadlock on Windows, so the work moves to
@@ -36,9 +40,10 @@ pub fn open(app: &AppHandle) -> Result<(), AppError> {
     }
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into()))
         .title("Pirate's Parrot")
-        .inner_size(640.0, 820.0)
-        .min_inner_size(480.0, 560.0)
-        .background_color(sea_color(app))
+        .inner_size(SIZE.0, SIZE.1)
+        .resizable(false)
+        .maximizable(false)
+        .background_color(canvas_color(app))
         .center()
         .build()?;
 
@@ -54,16 +59,16 @@ pub fn open(app: &AppHandle) -> Result<(), AppError> {
 }
 
 /// Matches the system theme, which the always-present widget window reports.
-fn sea_color(app: &AppHandle) -> Color {
+fn canvas_color(app: &AppHandle) -> Color {
     let theme = app
         .get_webview_window(widget::LABEL)
         .map(|window| window.theme());
     match theme {
-        Some(Ok(Theme::Light)) => SEA_BY_DAY,
+        Some(Ok(Theme::Dark)) => DARK_CANVAS,
         Some(Err(error)) => {
             log::warn!("could not read the system theme: {error}");
-            SEA_AT_NIGHT
+            LIGHT_CANVAS
         }
-        _ => SEA_AT_NIGHT,
+        _ => LIGHT_CANVAS,
     }
 }

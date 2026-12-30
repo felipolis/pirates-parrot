@@ -1,8 +1,8 @@
 <!--
-  Bookmark tabs that sit on top of a parchment sheet. Follows the WAI-ARIA tabs
-  pattern: arrow keys, Home and End move between tabs, and only the selected
-  tab is in the Tab order. Each tab controls the element with the id
-  `<tab id>-panel`, which is labelled by `<tab id>-tab`.
+  A vertical menu of pages. Follows the WAI-ARIA tabs pattern: arrow keys, Home
+  and End move between tabs, and only the selected tab is in the Tab order.
+  Each tab controls the element with the id `<tab id>-panel`, which is labelled
+  by `<tab id>-tab`.
 -->
 <script lang="ts" generics="T extends string">
   import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
@@ -23,9 +23,9 @@
   function targetIndex(key: string, current: number): number | null {
     const last = tabs.length - 1;
     switch (key) {
-      case 'ArrowRight':
+      case 'ArrowDown':
         return current === last ? 0 : current + 1;
-      case 'ArrowLeft':
+      case 'ArrowUp':
         return current === 0 ? last : current - 1;
       case 'Home':
         return 0;
@@ -46,7 +46,7 @@
   }
 </script>
 
-<div class="tabs" role="tablist" aria-label={label} bind:this={list}>
+<div class="tabs" role="tablist" aria-orientation="vertical" aria-label={label} bind:this={list}>
   {#each tabs as tab, index (tab.id)}
     {@const active = tab.id === selected}
     <button
@@ -60,7 +60,7 @@
       onclick={() => onSelect(tab.id)}
       onkeydown={(event) => onKeyDown(event, index)}
     >
-      <Icon icon={tab.icon} size={15} />
+      <Icon icon={tab.icon} size={17} fixedWidth />
       {tab.label}
     </button>
   {/each}
@@ -68,43 +68,37 @@
 
 <style>
   .tabs {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 12px;
+    display: grid;
+    gap: 2px;
   }
 
+  /* The menu lies on the parrot's vivid backdrop, which is the same by night. */
   .tab {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 16px 9px;
-    border: 1.5px solid color-mix(in srgb, var(--foam) 22%, transparent);
-    border-bottom: none;
-    border-radius: 10px 10px 0 0;
-    background: color-mix(in srgb, var(--sea-deep) 55%, transparent);
-    color: var(--foam-soft);
-    font-family: var(--font-print-caps);
-    font-size: 16px;
-    transition:
-      background-color 150ms ease,
-      color 150ms ease;
+    gap: 12px;
+    height: 42px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 14px;
+    background: none;
+    color: var(--on-vivid);
+    font-weight: 800;
+    text-align: left;
+    transition: background-color 120ms ease;
   }
 
   .tab:hover {
-    color: var(--foam);
+    background: rgb(255 255 255 / 35%);
   }
 
-  /* The open tab is cut from the same parchment as the sheet below it. */
   .active,
   .active:hover {
-    border-color: var(--brass);
-    background: var(--parchment);
-    color: var(--ink);
+    background: #fff;
   }
 
-  .active :global(svg) {
-    color: var(--brass-dark);
+  .tab:focus-visible {
+    outline-color: var(--on-vivid);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -1,12 +1,25 @@
-<!-- Status of the speech model, its download, and where it runs. -->
+<!--
+  The speech model on this computer: its download, how it is doing and, once
+  installed, its removal.
+-->
 <script lang="ts">
-  import { cancelModelInstall, installModel, loadModel } from '../lib/api/commands';
+  import {
+    faCircleCheck,
+    faDownload,
+    faMicrochip,
+    faTrashCan,
+  } from '@fortawesome/free-solid-svg-icons';
+  import Button from '@pirates-parrot/ui/Button.svelte';
+  import Icon from '@pirates-parrot/ui/Icon.svelte';
+  import Keycaps from '@pirates-parrot/ui/Keycaps.svelte';
+  import { cancelModelInstall, installModel, loadModel, removeModel } from '../lib/api/commands';
   import { errorMessage } from '../lib/api/errors';
   import type { EngineStatus } from '../lib/api/types';
   import { formatBytes } from '../lib/format';
-  import Button from '../lib/ui/Button.svelte';
-  import Keycaps from '../lib/ui/Keycaps.svelte';
-  import VoyageProgress from '../lib/ui/VoyageProgress.svelte';
+  import { shortcutKeys } from '../lib/shortcut';
+  import Card from '../lib/ui/Card.svelte';
+  import Notice from '../lib/ui/Notice.svelte';
+  import ProgressBar from '../lib/ui/ProgressBar.svelte';
 
   interface Props {
     engine: EngineStatus;
@@ -16,6 +29,8 @@
   let { engine, shortcut }: Props = $props();
 
   let actionError = $state<string | null>(null);
+  /** Where the removal stands: it is confirmed first, since it means another download. */
+  let removal = $state<'none' | 'confirming' | 'removing'>('none');
 
   async function run(action: () => Promise<void>) {
     actionError = null;
@@ -25,106 +40,215 @@
       actionError = errorMessage(error);
     }
   }
+
+  async function remove() {
+    removal = 'removing';
+    await run(removeModel);
+    removal = 'none';
+  }
 </script>
 
-<div class="status">
-  {#if engine.state === 'notInstalled'}
-    <p>
-      Your parrot needs its ears before the voyage. Download the <strong>
-        {engine.model.name}
-      </strong>
-      model ({formatBytes(engine.model.downloadBytes)}) once; it never leaves this computer.
-    </p>
-    <Button variant="primary" onclick={() => void run(installModel)}>Download model</Button>
-  {:else if engine.state === 'installing'}
-    {@const { downloaded, total } = engine.progress}
-    <VoyageProgress fraction={downloaded / total} label="Downloading the speech model" />
-    <p>Sailing in… {formatBytes(downloaded)} of {formatBytes(total)}</p>
-    <Button onclick={() => void run(cancelModelInstall)}>Cancel</Button>
-  {:else if engine.state === 'loading'}
-    <p>The parrot is waking up…</p>
-  {:else if engine.state === 'ready'}
-    <p>
-      <strong>Ready to sail.</strong> Press <Keycaps accelerator={shortcut} /> or click the parrot to
-      start talking.
-    </p>
-  {:else if engine.state === 'installFailed'}
-    <p class="failed">{engine.message}</p>
-    <Button variant="primary" onclick={() => void run(installModel)}>Download again</Button>
-  {:else}
-    <p class="failed">
-      The parrot couldn’t open its speech model. Try again and, if that doesn’t help, download it
-      again.
-    </p>
-    <Button variant="link" onclick={() => void run(installModel)}>Download again</Button>
-    <Button variant="primary" onclick={() => void run(loadModel)}>Try again</Button>
-  {/if}
-</div>
-
 {#if actionError}
-  <p class="failed" role="alert">{actionError}</p>
+  <Notice>{actionError}</Notice>
 {/if}
 
-{#if engine.state === 'notInstalled' || engine.state === 'ready'}
-  <dl class="facts">
+{#if engine.state === 'notInstalled'}
+  <Card>
     <div>
-      <dt>Model</dt>
-      <dd>{engine.model.name}</dd>
+      <h3>One download and you’re set</h3>
+      <p class="soft">
+        The parrot understands you with a speech model that lives on this computer. You download it
+        once, and after that it works without internet.
+      </p>
     </div>
-    <div>
-      <dt>Runs on</dt>
-      <dd>{engine.model.processor}</dd>
+    <dl class="facts">
+      <div>
+        <dt>Model</dt>
+        <dd>{engine.model.name}</dd>
+      </div>
+      <div>
+        <dt>Size</dt>
+        <dd>{formatBytes(engine.model.downloadBytes)}</dd>
+      </div>
+      <div>
+        <dt>Runs on</dt>
+        <dd>{engine.model.processor}</dd>
+      </div>
+    </dl>
+    <div class="actions">
+      <Button variant="primary" onclick={() => void run(installModel)}>
+        <Icon icon={faDownload} size={16} /> Download model
+      </Button>
     </div>
-  </dl>
-  <p class="note">The parrot picks the most accurate model this computer can run while you talk.</p>
+  </Card>
+{:else if engine.state === 'installing'}
+  {@const { downloaded, total } = engine.progress}
+  <Card>
+    <h3>Downloading the speech model</h3>
+    <ProgressBar fraction={downloaded / total} label="Downloading the speech model" />
+    <div class="split">
+      <p class="soft">{formatBytes(downloaded)} of {formatBytes(total)}</p>
+      <Button onclick={() => void run(cancelModelInstall)}>Cancel</Button>
+    </div>
+  </Card>
+{:else if engine.state === 'loading' && removal !== 'removing'}
+  <Card>
+    <h3>Waking up…</h3>
+    <p class="soft">The parrot is opening its speech model. It takes a few seconds.</p>
+  </Card>
+{:else if engine.state === 'ready'}
+  <Card>
+    <div class="ready">
+      <span class="badge"><Icon icon={faCircleCheck} size={26} /></span>
+      <div>
+        <h3>Ready when you are</h3>
+        <p class="soft">
+          Press <Keycaps keys={shortcutKeys(shortcut)} /> or click the parrot, and talk.
+        </p>
+      </div>
+    </div>
+  </Card>
+  <Card>
+    <div class="model">
+      <span class="badge chip"><Icon icon={faMicrochip} size={24} /></span>
+      <div>
+        <h3>{engine.model.name}</h3>
+        <p class="soft">
+          {formatBytes(engine.model.downloadBytes)} on this computer · runs on {engine.model
+            .processor}
+        </p>
+      </div>
+    </div>
+    <p class="soft">
+      It’s the most accurate model this computer can run while you talk, picked for you.
+    </p>
+    {#if removal === 'none'}
+      <div class="actions">
+        <Button onclick={() => (removal = 'confirming')}>
+          <Icon icon={faTrashCan} size={15} /> Remove from this computer
+        </Button>
+      </div>
+    {:else}
+      <div class="confirm" role="group" aria-labelledby="confirm-removal">
+        <p id="confirm-removal">
+          <strong>Remove the model and free {formatBytes(engine.model.downloadBytes)}?</strong>
+          The parrot can’t write for you until you download it again.
+        </p>
+        <div class="actions">
+          <Button variant="danger" disabled={removal === 'removing'} onclick={() => void remove()}>
+            {removal === 'removing' ? 'Removing…' : 'Yes, remove it'}
+          </Button>
+          <Button
+            variant="quiet"
+            disabled={removal === 'removing'}
+            onclick={() => (removal = 'none')}
+          >
+            Keep it
+          </Button>
+        </div>
+      </div>
+    {/if}
+  </Card>
+{:else if engine.state === 'installFailed'}
+  <Card>
+    <h3>The download didn’t finish</h3>
+    <Notice>{engine.message}</Notice>
+    <div class="actions">
+      <Button variant="primary" onclick={() => void run(installModel)}>Download again</Button>
+    </div>
+  </Card>
+{:else if engine.state === 'loadFailed'}
+  <Card>
+    <h3>The model won’t open</h3>
+    <p class="soft">Try again and, if that doesn’t help, download it once more.</p>
+    <div class="actions">
+      <Button variant="primary" onclick={() => void run(loadModel)}>Try again</Button>
+      <Button onclick={() => void run(installModel)}>Download again</Button>
+    </div>
+  </Card>
 {/if}
 
 <style>
-  .status {
+  h3 {
+    font-size: 18px;
+  }
+
+  .soft {
+    margin-top: 2px;
+    color: var(--ink-soft);
+  }
+
+  .actions,
+  .split {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 16px;
-    padding: 14px 16px;
-    border: 1.5px dashed rgb(51 36 26 / 35%);
-    border-radius: 10px;
-    background: rgb(255 250 235 / 40%);
+    gap: 12px;
+    padding-bottom: 4px;
   }
 
-  .status p {
-    flex: 1 1 260px;
-    margin: 0;
+  .split {
+    justify-content: space-between;
   }
 
-  .failed {
-    margin: 0;
-    color: var(--scarlet);
-    font-weight: 700;
+  .ready,
+  .model {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+    background: var(--lagoon-wash);
+    color: var(--lagoon-deep);
+  }
+
+  .chip {
+    background: var(--sun-wash);
+    color: var(--sun-deep);
   }
 
   .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px 24px;
+    gap: 8px;
     margin: 0;
+    padding: 14px 16px;
+    border-radius: var(--radius-small);
+    background: var(--canvas);
+  }
+
+  .facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
   }
 
   dt {
     color: var(--ink-soft);
-    font-family: var(--font-print-caps);
-    font-size: 15px;
   }
 
   dd {
-    margin: 2px 0 0;
-    font-weight: 700;
+    margin: 0;
+    font-weight: 800;
+    text-align: right;
   }
 
-  .note {
-    margin: 0;
-    color: var(--ink-soft);
-    font-family: var(--font-print);
-    font-size: 14px;
-    font-style: italic;
+  .confirm {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--coral-wash);
+  }
+
+  .confirm strong {
+    display: block;
+    font-weight: 800;
   }
 </style>

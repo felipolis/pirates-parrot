@@ -30,6 +30,8 @@
   /** How far the beak opens on alternate words, as a microphone level. */
   const SPEAKING_LEVELS = [0.9, 0.35];
 
+  const PARROT_SIZE = 190;
+
   interface Step {
     phrase: number;
     /** How many words of the phrase have been heard. */
@@ -113,7 +115,7 @@
         {/if}
       </p>
     </div>
-    <Parrot {skin} mood={moodOf(shown)} {level} size={92} />
+    <Parrot {skin} mood={moodOf(shown)} {level} size={PARROT_SIZE} />
   </div>
 </figure>
 
@@ -122,68 +124,67 @@
   .desktop {
     position: relative;
     margin: 0;
-    padding-bottom: 72px;
+    padding-bottom: 56px;
   }
 
   .terminal {
     overflow: hidden;
-    border: 1px solid var(--terminal-line);
-    border-radius: 12px;
-    background: var(--terminal);
-    box-shadow: 0 30px 60px rgb(0 0 0 / 45%);
+    border-radius: 24px;
+    background: var(--navy);
+    box-shadow: 0 30px 60px rgb(10 60 70 / 28%);
+    color: var(--on-navy);
   }
 
   .title-bar {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 11px 14px;
-    border-bottom: 1px solid var(--terminal-line);
+    padding: 14px 20px;
+    background: rgb(255 255 255 / 7%);
   }
 
   /* The three window buttons, drawn as one element. */
   .lights {
-    width: 10px;
-    height: 10px;
+    width: 13px;
+    height: 13px;
     border-radius: 50%;
-    background: var(--terminal-button);
+    background: var(--coral);
     box-shadow:
-      16px 0 var(--terminal-button),
-      32px 0 var(--terminal-button);
+      21px 0 var(--sun),
+      42px 0 var(--lagoon);
   }
 
   .title {
-    margin-left: 32px;
-    color: var(--foam-faint);
+    margin-left: 62px;
+    color: var(--on-navy-soft);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .screen {
     display: grid;
+    align-content: start;
     gap: 14px;
-    min-height: 210px;
-    padding: 20px 20px 96px;
+    min-height: 268px;
+    padding: 22px 26px 150px;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.6;
   }
 
   .dim {
-    color: var(--foam-faint);
+    color: var(--on-navy-soft);
   }
 
   /* Text flows inline so the cursor follows the last word when it wraps. */
   .prompt {
     padding-left: 1.4em;
-    color: var(--foam);
     text-indent: -1.4em;
   }
 
   .caret {
     display: inline-block;
     width: 1.4em;
-    color: var(--brass-light);
+    color: var(--sun);
     text-indent: 0;
   }
 
@@ -193,34 +194,31 @@
 
   .cursor {
     display: inline-block;
-    width: 8px;
+    width: 9px;
     height: 1.1em;
     margin-left: 2px;
     vertical-align: text-bottom;
-    background: var(--foam-soft);
+    background: var(--sun);
     animation: blink 1.1s steps(1) infinite;
   }
 
   /* The widget sits over the terminal's bottom-right corner, as on a real desktop. */
   .widget {
     position: absolute;
-    right: -12px;
+    right: clamp(-40px, -3vw, -8px);
     bottom: 0;
     display: flex;
     align-items: flex-end;
-    gap: 4px;
   }
 
   .bubble {
     position: relative;
-    width: min(300px, 62vw);
-    margin-bottom: 64px;
-    padding: 10px 14px 12px;
-    border: 1.5px solid var(--ink);
-    border-radius: 16px;
-    background: var(--parchment);
-    box-shadow: 0 10px 24px rgb(0 0 0 / 40%);
-    color: var(--ink);
+    width: min(340px, 54vw);
+    margin: 0 -8px 96px 0;
+    padding: 16px 20px 18px;
+    border-radius: 26px;
+    background: var(--surface);
+    box-shadow: 0 12px 30px rgb(10 30 50 / 26%);
   }
 
   /* Tail pointing at the parrot. */
@@ -228,65 +226,67 @@
     content: '';
     position: absolute;
     right: -8px;
-    bottom: 14px;
-    width: 14px;
-    height: 14px;
-    border-top: 1.5px solid var(--ink);
-    border-right: 1.5px solid var(--ink);
-    background: var(--parchment);
+    bottom: 26px;
+    width: 22px;
+    height: 22px;
+    border-radius: 0 6px 0 0;
+    background: var(--surface);
     transform: rotate(45deg);
   }
 
   .status {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid rgb(51 36 26 / 25%);
-    color: var(--ink-soft);
-    font-family: var(--font-print-caps);
-    font-size: 15px;
+    gap: 10px;
+    font-weight: 900;
   }
 
   .dot {
-    width: 8px;
-    height: 8px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    background: var(--scarlet);
+    background: var(--coral);
+    box-shadow: 0 0 0 5px var(--coral-wash);
     animation: pulse 1.2s ease-in-out infinite;
   }
 
   .done {
-    color: var(--kelp);
+    color: var(--lagoon-deep);
   }
 
   .done .dot {
-    background: var(--kelp);
+    background: var(--lagoon);
+    box-shadow: 0 0 0 5px var(--lagoon-wash);
     animation: none;
   }
 
   .words {
-    min-height: 3.2em;
+    min-height: 2.8em;
     padding-top: 6px;
-    font-size: 15px;
-    font-weight: 650;
-    line-height: 1.45;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
   }
 
-  .tentative {
+  .tentative,
+  .placeholder {
     color: var(--ink-faint);
   }
 
-  .placeholder {
-    color: var(--ink-soft);
-    font-family: var(--font-print);
-    font-size: 16px;
-    font-style: italic;
-    font-weight: 400;
-  }
+  @media (max-width: 560px) {
+    .screen {
+      min-height: 340px;
+      padding: 20px 20px 200px;
+      font-size: 14px;
+    }
 
-  .widget > :global(svg) {
-    flex: none;
+    .bubble {
+      margin-right: -26px;
+    }
+
+    .words {
+      min-height: 4.2em;
+    }
   }
 
   @keyframes blink {
@@ -297,7 +297,7 @@
 
   @keyframes pulse {
     50% {
-      opacity: 0.35;
+      opacity: 0.45;
     }
   }
 

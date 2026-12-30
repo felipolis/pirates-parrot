@@ -1,15 +1,18 @@
 ---
+import Button from '@pirates-parrot/ui/Button.svelte';
+import { Image } from 'astro:assets';
+import lookout from '../assets/scenes/lookout.webp';
 import Page from '../layouts/Page.astro';
 ---
 
 <Page title="Lost at sea — Pirate’s Parrot" description="This page sank, or it never existed.">
   <main class="lost">
-    <p class="code">404</p>
-    <h1 class="title">Lost at sea.</h1>
-    <p class="text">This page sank, or it never existed.</p>
-    <a class="home" href="/">
+    <Image src={lookout} alt="" width={320} densities={[1, 1.8]} />
+    <h1 class="title">Lost at sea</h1>
+    <p>This page sank, or it never existed.</p>
+    <Button href="/" variant="primary" size="large">
       Back to the ship
-    </a>
+    </Button>
   </main>
 </Page>
 
@@ -18,31 +21,14 @@ import Page from '../layouts/Page.astro';
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 14px;
+    gap: 18px;
     min-height: 100vh;
     padding: var(--gutter);
+    background: var(--bay-sky);
     text-align: center;
   }
 
-  .code {
-    color: var(--brass);
-    font-family: var(--font-print);
-    font-size: 22px;
-    font-style: italic;
-  }
-
   .title {
-    font-size: clamp(40px, 7vw, 64px);
-  }
-
-  .text {
-    color: var(--foam-soft);
-  }
-
-  .home {
-    margin-top: 12px;
-    color: var(--brass-light);
-    font-weight: 700;
-    text-underline-offset: 4px;
+    font-size: clamp(48px, 8vw, 80px);
   }
 </style>

@@ -52,8 +52,8 @@ not optional:
 - **`apps/site`** is the presentation website, a separate Astro project in the same pnpm
   workspace. It imports nothing from the desktop app; what they share lives in `packages/`.
 - **`packages/ui`** (`@pirates-parrot/ui`) holds the Svelte pieces the app and the website
-  share: the mascot and its skins, `Icon` and `Waves`. They take everything through props and
-  never touch the backend bridge, so the drawing has a single source.
+  share: the theme, the mascot and its skins, the app icon, `Button`, `Keycaps` and `Icon`. They
+  take everything through props and never touch the backend bridge, so each has a single source.
 - **`packages/releases`** (`@pirates-parrot/releases`) says what each release file is and who
   it is for. The site's download buttons and the download guide that `tools/release/` writes
   into every release read it, so they never disagree.
@@ -82,15 +82,22 @@ not optional:
 
 ## One design system
 
-The app, the website and the README show the same product with the same look: the theme tokens
-(the site's `global.css` mirrors the app's dark theme in `base.css`), the parrot, icons and
-waves from `packages/ui`, and the pirate voice of the copy.
+The app, the website and the README show the same product with the same look: a sunny bay in
+flat, vivid colors, white cards, chunky lettering and the parrots acting in every scene. It
+lives in `packages/ui`: `theme.css` holds the colors, fonts and shapes, next to the parrot and
+the shared pieces. The app's `base.css` adds only its dark theme, the site's `global.css` only
+what a web page needs.
+
+- Flat color only: no outlines around shapes, textures or glossy gradients. Large titles use
+  the display font (`h1`, `h2`), everything else Nunito.
+- The illustrations and the parrots come from one hand. New art follows the existing one and is
+  stored as WebP with a transparent background; never redraw a parrot as SVG or CSS.
 
 - When a change touches the UI of the app or the site, check whether the other one and the
-  README now disagree with it: copy that describes old behavior, a token that changed on one
-  side only, a screenshot in `docs/media/` that no longer matches. Update them in the same
+  README now disagree with it: copy that describes old behavior, a screenshot in `docs/media/` that no longer matches. Update them in the same
   change.
-- Change a shared token in both stylesheets. A new color goes into the app's tokens first.
+- A new color goes into `theme.css` as a token, and into the app's dark theme if it has to
+  change at night.
 - Screenshots never show personal data: no real transcripts, names or file paths.
 
 ## Stack conventions
@@ -136,8 +143,9 @@ guessing.
 - Updates come from `tauri-plugin-updater` and are installed only when the user asks. Release
   builds sign them with the key in the `TAURI_SIGNING_PRIVATE_KEY` secret, whose public half is
   in `tauri.conf.json`. Never commit the private key.
-- The app icon comes from `apps/desktop/src-tauri/icons/icon.svg`; regenerate the platform
-  icons as its header comment describes instead of editing them by hand.
+- The app icon comes from `packages/ui/src/icon.png`. After changing it, run
+  `pnpm tauri icon ../../packages/ui/src/icon.png` and keep only the files `tauri.conf.json`
+  lists; never edit those by hand.
 - `productName` is written with the typographic apostrophe (`Pirate’s Parrot`). The ASCII `'`
   breaks the script Tauri generates for the Windows (NSIS) installer.
 
@@ -149,8 +157,7 @@ guessing.
   subscription returns its cleanup.
 - TypeScript is strict; type everything that crosses the bridge.
 - Styles are scoped to their component and use the theme tokens instead of new hard-coded
-  values; add a token when a new color is needed. Only illustration details, such as the
-  mascot's eyes, keep fixed colors. Keep both light and dark themes of the app working.
+  values; add a token when a new color is needed. Keep both light and dark themes of the app working.
 - Keep the UI accessible: real `<button>`s for actions, labels for every control, live regions
   only for what is worth announcing, and respect `prefers-reduced-motion` for animations and
   transitions.
@@ -159,7 +166,8 @@ guessing.
   on the website alike. Don't add other icon sets.
 - Logic that can be tested without a browser or the app, such as `packages/releases`, has
   Vitest tests next to the code (`*.test.ts`), run by `pnpm test`.
-- UI text is in English and follows the pirate theme without hurting clarity.
+- UI text is in English and has a light pirate accent that never gets in the way of
+  clarity.
 
 ### Astro (the website)
 
@@ -167,17 +175,16 @@ guessing.
   as the latest release is read then. No server routes, adapters or on-request rendering.
 - Write sections as `.astro` components. Ship JavaScript only where the browser is needed: an
   interactive piece is a small Svelte 5 component hydrated with a `client:*` directive (the
-  dictation demo and the download buttons today). Svelte components without one render as
-  plain HTML, as the parrots do. Props passed to an island must be serializable.
+  dictation demo, the download buttons and the crew today). Svelte components without one render as
+  plain HTML, as the buttons do. Props passed to an island must be serializable.
 - Read browser APIs (`navigator`, `matchMedia`) only in the browser: in `onMount`, or with
   `MediaQuery` from `svelte/reactivity`, so the static HTML stays valid without them.
 - Environment variables are declared in the `env.schema` of `astro.config.ts` and read from
   `astro:env/server`, never from `process.env`.
 - `compressHTML` is `true`, which keeps HTML's whitespace rules: a line break between a word
   and a tag is a space. Don't switch back to the JSX default, which drops it.
-- Style with scoped `<style>` blocks and the tokens in `apps/site/src/styles/global.css`.
-  Fonts are bundled through the `@fontsource` packages imported in `layouts/Page.astro`, so the
-  site never calls a font service.
+- Style with scoped `<style>` blocks and the shared tokens. Fonts are bundled through the
+  `@fontsource` packages imported in `theme.css`, so the site never calls a font service.
 - Icons are bundled with the site through `Icon.svelte`. Never load them from a CDN, and keep
   the Font Awesome attribution in the footer.
 - Motion stays gentle and always respects `prefers-reduced-motion`. Use the shared `reveal`

@@ -13,10 +13,6 @@
   },
   "dependencies": {
     "@astrojs/svelte": "^9.1.6",
-    "@fontsource-variable/nunito": "catalog:",
-    "@fontsource/im-fell-english": "catalog:",
-    "@fontsource/im-fell-english-sc": "catalog:",
-    "@fontsource/pirata-one": "catalog:",
     "@fortawesome/fontawesome-common-types": "catalog:",
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "catalog:",

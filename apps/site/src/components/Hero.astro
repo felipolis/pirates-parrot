@@ -1,14 +1,14 @@
 ---
-// The opening scene: a night at sea, with the parrot at work in a terminal.
+// The opening scene: a sunny bay, with the parrot at work in a terminal.
 import { faGithub } from '@fortawesome/free-brands-svg-icons';
-import { faAnchor } from '@fortawesome/free-solid-svg-icons';
+import Button from '@pirates-parrot/ui/Button.svelte';
 import Icon from '@pirates-parrot/ui/Icon.svelte';
 import type { ParrotSkin } from '@pirates-parrot/ui/skins';
-import Waves from '@pirates-parrot/ui/Waves.svelte';
+import { Image } from 'astro:assets';
+import bay from '../assets/scenes/bay.webp';
 import type { Release } from '../lib/release';
 import DictationDemo from './DictationDemo.svelte';
 import DownloadButton from './DownloadButton.svelte';
-import NightSky from './NightSky.astro';
 
 interface Props {
   release: Release | null;
@@ -21,126 +21,93 @@ const { release, repositoryUrl, parrot } = Astro.props;
 ---
 
 <section class="scene" aria-labelledby="hero-title">
-  <NightSky />
+  <Image
+    class="bay"
+    src={bay}
+    alt=""
+    widths={[1080, 1600, 2720]}
+    sizes="(max-width: 1100px) 1100px, 100vw"
+    loading="eager"
+    fetchpriority="high"
+  />
   <div class="hero">
-    <div class="copy">
-      <p class="motto">
-        <Icon icon={faAnchor} size={18} fixedWidth />
-        Free, open source and offline
-      </p>
-      <h1 id="hero-title" class="title">
-        Talk to your terminal.
-        <span class="second">A parrot writes it down.</span>
-      </h1>
-      <p class="lead">
-        A small parrot sits in the corner of your screen. Press a shortcut and say what you need:
-        your words appear while you speak, then land wherever you were typing.
-      </p>
-      <DownloadButton client:load release={release} repositoryUrl={repositoryUrl}>
-        <a class="source" href={repositoryUrl}>
-          <Icon icon={faGithub} size={17} fixedWidth />
-          View the code
-        </a>
-      </DownloadButton>
-    </div>
+    <p class="motto">Free, open source and offline</p>
+    <h1 id="hero-title" class="title">
+      Talk to your terminal
+    </h1>
+    <p class="lead">
+      A little parrot sits in the corner of your screen. Press a shortcut, say what you need, and it
+      writes your words wherever you were typing.
+    </p>
+    <DownloadButton client:load release={release} repositoryUrl={repositoryUrl}>
+      <Button href={repositoryUrl} size="large">
+        <Icon icon={faGithub} size={20} fixedWidth />
+        View the code
+      </Button>
+    </DownloadButton>
     <div class="demo">
       <DictationDemo client:load skin={parrot} />
     </div>
   </div>
-  <Waves height="clamp(80px, 10vw, 130px)" />
 </section>
 
 <style>
-  /* The sky darkens upward from a glowing horizon where the waves begin. */
   .scene {
     position: relative;
     overflow: hidden;
-    padding: clamp(110px, 12vw, 150px) 0 clamp(120px, 13vw, 170px);
-    background:
-      radial-gradient(ellipse 70% 50% at 50% 100%, var(--sea-glow), transparent),
-      linear-gradient(var(--sky-top), var(--sea) 62%, var(--sky-horizon));
+    padding: clamp(112px, 9vw, 132px) 0 clamp(40px, 4vw, 64px);
+    background: var(--bay-sky);
+  }
+
+  /*
+    The bay keeps its proportions, stands on the bottom edge and fades into the
+    sky above it.
+  */
+  .scene :global(.bay) {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: max(100%, 1100px);
+    height: auto;
+    mask-image: linear-gradient(transparent, #000 35%);
+    transform: translateX(-50%);
   }
 
   .hero {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: 56px;
+    justify-items: center;
+    gap: 18px;
     max-width: var(--page-width);
     margin: 0 auto;
     padding: 0 var(--gutter);
-  }
-
-  @media (min-width: 900px) {
-    .hero {
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    }
-  }
-
-  .copy {
-    display: grid;
-    justify-items: start;
-    gap: 26px;
+    text-align: center;
   }
 
   .motto {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--brass-light);
-    font-family: var(--font-print-caps);
-    font-size: 18px;
-    letter-spacing: 0.02em;
+    padding: 6px 18px 7px;
+    border-radius: 999px;
+    background: var(--sun);
+    font-size: 16px;
+    font-weight: 800;
   }
 
   .title {
-    font-size: clamp(40px, 4.4vw, 54px);
-    letter-spacing: -0.01em;
-    text-shadow: 0 2px 24px rgb(0 0 0 / 35%);
-  }
-
-  .second {
-    display: block;
-    color: var(--brass-light);
-    font-style: italic;
+    font-size: clamp(50px, 7.6vw, 100px);
+    line-height: 0.98;
   }
 
   .lead {
-    max-width: 480px;
-    color: var(--foam-soft);
-    font-size: 19px;
-  }
-
-  .source {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    min-height: 54px;
-    padding: 0 22px;
-    border: 1.5px solid color-mix(in srgb, var(--foam) 30%, transparent);
-    border-radius: 999px;
-    color: var(--foam);
-    font-weight: 700;
-    text-decoration: none;
-    transition:
-      border-color 150ms ease,
-      background-color 150ms ease;
-  }
-
-  .source:hover {
-    border-color: var(--foam);
-    background: color-mix(in srgb, var(--foam) 8%, transparent);
+    max-width: 680px;
+    font-size: clamp(18px, 1.7vw, 21px);
+    font-weight: 600;
+    text-wrap: balance;
   }
 
   .demo {
-    /* Room for the parrot that leans out past the terminal's edge. */
-    padding-right: 12px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .source {
-      transition: none;
-    }
+    width: min(100%, 800px);
+    margin-top: 14px;
+    text-align: left;
   }
 </style>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="128" alt="Captain Scarlet, the Pirate's Parrot mascot" />
+  <img src="apps/desktop/src-tauri/icons/128x128@2x.png" width="128" alt="The app icon: Captain Scarlet, a red parrot in a pirate hat" />
 </p>
 
 <h1 align="center">Pirate's Parrot</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.webp" width="860" alt="A terminal with a dictated prompt, and the parrot in the corner with its speech bubble saying Pasted!" />
+  <img src="docs/media/hero.webp" width="860" alt="A terminal by a sunny bay with a dictated prompt, and a cheering parrot whose speech bubble says Pasted!" />
 </p>
 
 Pirate's Parrot is a small desktop widget that turns your voice into text **in real time,
@@ -26,6 +26,7 @@ a terminal running Claude Code or Codex, a chat box, an editor.
 - **Multilingual.** English, Portuguese, Spanish, French, German, Japanese and more, with
   automatic language detection, punctuation and capitalization. English terms in the middle of
   another language, like _commit_ or _pull request_, come out right.
+- **Gives the space back.** One button removes the speech model from your computer.
 - **Pick your crewmate.** Captain Scarlet, Blue Jack, Cabin Boy, Old Salt and Phantom Polly.
 - **Keeps itself current.** It tells you when a new version is out and installs it when you say so.
 
@@ -87,7 +88,8 @@ stop. The newest words are dimmed until a second pass agrees with them.
 nothing, and a small set of rules drops the words people repeat while they think.
 
 The model is downloaded once, from the settings window, from a fixed revision on Hugging Face, and
-verified against a pinned SHA-256 checksum.
+verified against a pinned SHA-256 checksum. To free the disk, use _Remove from this computer_ in the
+_Speech model_ page of the settings; the parrot downloads it again when you ask.
 
 Besides that download, the only thing the app asks the internet is whether a new version is out
 (see [Updates](#updates)). What you say, and the text it becomes, never leave your computer.
@@ -102,7 +104,7 @@ Besides that download, the only thing the app asks the internet is whether a new
    is and also copied to the clipboard.
 
 Drag the parrot anywhere; it remembers the spot. Right-click it, or use the tray icon, to hide it
-or open the settings, where tabs let you change the language, microphone, shortcut
+or open the settings, where you can change the language, microphone, shortcut
 (toggle or hold-to-talk), what happens to the text and your parrot. A hidden parrot still pops
 up while it listens to you, then goes away again.
 
@@ -111,17 +113,17 @@ up while it listens to you, then goes away again.
 
 <table>
   <tr>
-    <td><img src="docs/media/settings-model.webp" alt="The Model tab of the settings: the speech model and the graphics card it runs on." /></td>
-    <td><img src="docs/media/settings-crew.webp" alt="The Crew tab of the settings: the five parrots to choose from." /></td>
+    <td><img src="docs/media/settings-model.webp" alt="The speech model page of the settings: the model, the graphics card it runs on and the button to remove it." /></td>
+    <td><img src="docs/media/settings-crew.webp" alt="The crew page of the settings: the five parrots to choose from." /></td>
   </tr>
 </table>
 
 ### Updates
 
 A few times a day Pirate's Parrot asks GitHub whether a new version is out. When one is, the
-parrot's right-click menu, the tray menu and the _About_ tab of the settings offer to install it;
+parrot's right-click menu, the tray menu and the _About_ page of the settings offer to install it;
 nothing is installed until you click. Updates are signed, and the app refuses any that are not
-signed with the project's key. To stop the checks, choose _Only when I ask_ in the _About_ tab
+signed with the project's key. To stop the checks, choose _Only when I ask_ in the _About_ page
 and use _Check now_ whenever you like.
 
 ## Development
@@ -187,8 +189,8 @@ apps/
                       the commands/events the interface uses
   site/               The presentation website (Astro), deployed to Cloudflare
 packages/
-  ui/                 Svelte pieces the app and the website share: the animated
-                      SVG mascot and its skins, the icons and the waves
+  ui/                 The design system the app and the website share: colors, fonts,
+                      the animated mascot and its skins, buttons, keys and icons
   releases/           What each release file is and who it is for, read by the
                       website and by the release workflow
 crates/parrot-core/   Speech engine: microphone capture, live recognition,
@@ -208,16 +210,25 @@ data folder.
 
 ### Adding a parrot
 
-Skins are plain data in [`packages/ui/src/parrot/skins.ts`](packages/ui/src/parrot/skins.ts): a
-palette plus a list of accessories (`tricorne`, `bandana`, `eyepatch`, `earring`). Add an entry
-and it shows up in the settings, and on the website the next time it is built.
+A parrot is one picture, a sheet with its eight poses, in
+[`packages/ui/src/parrot/art/`](packages/ui/src/parrot/art). The sheet is a transparent WebP of
+1792 × 896 pixels, four square poses per row, with the feet at the same spot in all of them:
+
+| At rest | Eyes closed | Talking | Thinking |
+| ------- | ----------- | ------- | -------- |
+| Happy   | Sorry       | Asleep  | Waving   |
+
+The first three must differ only in the face, since the app switches between them to blink and
+talk. Then add an entry to [`skins.ts`](packages/ui/src/parrot/skins.ts) with a name, a tagline
+and a backdrop color. It shows up in the settings, and on the website the next time it is built.
 
 ### The website
 
 The presentation website in [`apps/site/`](apps/site) is an Astro site built into static files
 and served by Cloudflare Workers. It draws the app's real parrots with the same Svelte component
 the app uses, from [`packages/ui`](packages/ui). Most of the page is plain HTML; only the
-dictation demo and the download buttons run in the browser. Its _A look inside_ section shows
+dictation demo, the download buttons and the crew run in the browser. Its _One small, happy
+window_ section shows
 screenshots of the settings in `apps/site/src/assets/inside/`; retake them when the settings
 change.
 

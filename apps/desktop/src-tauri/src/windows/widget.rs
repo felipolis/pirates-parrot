@@ -18,7 +18,7 @@ pub const LABEL: &str = "widget";
 
 /// Logical sizes; converted to physical pixels with the monitor's scale.
 const COMPACT_SIZE: (f64, f64) = (96.0, 96.0);
-const EXPANDED_SIZE: (f64, f64) = (380.0, 224.0);
+const EXPANDED_SIZE: (f64, f64) = (380.0, 244.0);
 const SCREEN_MARGIN: f64 = 24.0;
 /// Positions are saved once the user stops dragging for this long.
 const SAVE_DELAY: Duration = Duration::from_millis(400);

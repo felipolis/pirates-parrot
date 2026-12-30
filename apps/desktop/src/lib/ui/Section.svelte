@@ -1,7 +1,4 @@
-<!--
-  One part of a settings sheet: a small-caps heading, a line of explanation
-  and its controls. Consecutive sections are divided by a hand-ruled line.
--->
+<!-- One part of a settings page: a heading, a line of explanation and controls. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -14,50 +11,28 @@
   let { title, description, children }: Props = $props();
 </script>
 
-<section class="section">
+<section>
   <header>
     <h2>{title}</h2>
     {#if description}
       <p>{description}</p>
     {/if}
   </header>
-  <div class="body">
-    {@render children()}
-  </div>
+  {@render children()}
 </section>
 
 <style>
-  .section:not(:first-child) {
-    margin-top: 24px;
-    padding-top: 22px;
-    border-top: 1px solid rgb(51 36 26 / 22%);
-  }
-
-  header {
-    margin-bottom: 14px;
+  section {
+    display: grid;
+    gap: 14px;
   }
 
   h2 {
-    margin: 0;
-    font-family: var(--font-print-caps);
-    font-size: 20px;
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: 0.01em;
+    font-size: 26px;
   }
 
-  p {
-    margin: 3px 0 0;
+  header p {
+    margin-top: 4px;
     color: var(--ink-soft);
-    font-family: var(--font-print);
-    font-size: 15px;
-    font-style: italic;
-  }
-
-  .body {
-    display: grid;
-    /* Let content shrink to the sheet instead of widening it. */
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
   }
 </style>

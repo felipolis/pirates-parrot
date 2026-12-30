@@ -23,7 +23,7 @@ const links: { label: string; href: string; icon: IconDefinition }[] = [
   <nav class="links" aria-label="Project">
     {links.map(({ label, href, icon }) => (
       <a href={href}>
-        <Icon icon={icon} size={14} fixedWidth />
+        <Icon icon={icon} size={16} fixedWidth />
         {label}
       </a>
     ))}
@@ -37,40 +37,43 @@ const links: { label: string; href: string; icon: IconDefinition }[] = [
 <style>
   .footer {
     display: grid;
-    gap: 16px;
+    justify-items: center;
+    gap: 22px;
     max-width: var(--page-width);
     margin: 0 auto;
-    padding: 28px var(--gutter) 48px;
-    color: var(--foam-faint);
-    font-size: 14px;
+    padding: 48px var(--gutter) 56px;
+    color: var(--ink-soft);
+    font-size: 15px;
+    text-align: center;
   }
 
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 26px;
+    justify-content: center;
+    gap: 12px 28px;
   }
 
   .links a {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    color: var(--foam-soft);
+    gap: 9px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
     text-decoration: none;
-    transition: color 150ms ease;
   }
 
   .links a:hover {
-    color: var(--foam);
+    text-decoration: underline;
   }
 
   .links :global(svg) {
-    color: var(--brass);
+    color: var(--lagoon-deep);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .links a {
-      transition: none;
-    }
+  p {
+    max-width: 620px;
+    text-wrap: balance;
   }
 </style>

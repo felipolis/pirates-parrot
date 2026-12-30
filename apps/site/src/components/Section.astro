@@ -24,23 +24,27 @@ const { id, title, intro } = Astro.props;
   .section {
     max-width: var(--page-width);
     margin: 0 auto;
-    padding: clamp(72px, 10vw, 120px) var(--gutter) 0;
-    scroll-margin-top: 24px;
+    padding: clamp(80px, 10vw, 132px) var(--gutter) 0;
+    /* Clears the floating header. */
+    scroll-margin-top: 10px;
   }
 
   .header {
     display: grid;
+    justify-items: center;
     gap: 14px;
-    max-width: 620px;
-    margin-bottom: 48px;
+    margin-bottom: clamp(32px, 4vw, 48px);
+    text-align: center;
   }
 
   .title {
-    font-size: clamp(32px, 4.4vw, 46px);
+    font-size: clamp(38px, 5.6vw, 66px);
   }
 
   .intro {
-    color: var(--foam-soft);
-    font-size: 18px;
+    max-width: 600px;
+    color: var(--ink-soft);
+    font-size: 20px;
+    text-wrap: balance;
   }
 </style>

@@ -3,10 +3,12 @@
   one found (which restarts the app), and choose whether to look on its own.
 -->
 <script lang="ts">
+  import { faArrowsRotate, faHand } from '@fortawesome/free-solid-svg-icons';
+  import Button from '@pirates-parrot/ui/Button.svelte';
   import { checkForUpdate, installUpdate } from '../lib/api/commands';
   import { errorMessage } from '../lib/api/errors';
   import type { AvailableUpdate } from '../lib/api/types';
-  import Button from '../lib/ui/Button.svelte';
+  import Card from '../lib/ui/Card.svelte';
   import OptionCard from '../lib/ui/OptionCard.svelte';
   import Section from '../lib/ui/Section.svelte';
 
@@ -27,8 +29,8 @@
 
   const status = $derived.by(() => {
     if (problem) return problem;
-    if (update) return `Version ${update.version} is ready. Installing it restarts the parrot.`;
-    if (activity === 'upToDate') return 'You’re sailing the latest version.';
+    if (update) return `Version ${update.version} is out. Installing it restarts the parrot.`;
+    if (activity === 'upToDate') return 'You have the latest version.';
     return 'New versions are signed and come from the parrot’s releases on GitHub.';
   });
 
@@ -40,7 +42,7 @@
       const found = await checkForUpdate();
       activity = found ? 'idle' : 'upToDate';
     } catch (error) {
-      problem = `Couldn’t reach the harbor: ${errorMessage(error)}`;
+      problem = `Couldn’t look for updates: ${errorMessage(error)}`;
       activity = 'idle';
     }
   }
@@ -52,58 +54,80 @@
       // On success the app restarts, so this window goes away.
       await installUpdate();
     } catch (error) {
-      problem = `The update didn’t make it aboard: ${errorMessage(error)}`;
+      problem = `The update didn’t install: ${errorMessage(error)}`;
       activity = 'idle';
     }
   }
 </script>
 
-<Section title="Pirate’s Parrot" description="Free and open source under the MIT license.">
-  <p class="version">Version {version}</p>
-</Section>
-
-<Section title="Updates" description={status}>
-  <div class="action">
-    {#if update}
-      <Button variant="primary" disabled={activity === 'installing'} onclick={() => void install()}>
-        {activity === 'installing' ? 'Updating…' : 'Restart to update'}
-      </Button>
-    {:else}
-      <Button disabled={activity === 'checking'} onclick={() => void check()}>
-        {activity === 'checking' ? 'Looking…' : 'Check now'}
-      </Button>
-    {/if}
-  </div>
+<Section title="About" description="Free and open source, under the MIT license.">
+  <Card>
+    <div class="version">
+      <div>
+        <h3>Version {version}</h3>
+        <p>{status}</p>
+      </div>
+      {#if update}
+        <Button
+          variant="primary"
+          disabled={activity === 'installing'}
+          onclick={() => void install()}
+        >
+          {activity === 'installing' ? 'Updating…' : 'Restart to update'}
+        </Button>
+      {:else}
+        <Button disabled={activity === 'checking'} onclick={() => void check()}>
+          {activity === 'checking' ? 'Looking…' : 'Check now'}
+        </Button>
+      {/if}
+    </div>
+  </Card>
   <div class="choices" role="radiogroup" aria-label="Looking for updates">
     <OptionCard
-      title="Look on its own"
-      description="A few times a day the parrot asks GitHub for its latest version. Nothing you say is sent."
+      icon={faArrowsRotate}
+      title="Look for updates on its own"
+      description="Asks GitHub a few times a day. Nothing you say is sent."
       selected={checkAutomatically}
       onSelect={() => onCheckAutomaticallyChange(true)}
     />
     <OptionCard
+      icon={faHand}
       title="Only when I ask"
       description="Use the button above whenever you like."
       selected={!checkAutomatically}
       onSelect={() => onCheckAutomaticallyChange(false)}
     />
   </div>
+  <p class="credits">
+    Speech recognition by Cohere Transcribe 2, running on this computer with transcribe.cpp.
+  </p>
 </Section>
 
 <style>
   .version {
-    margin: 0;
-    color: var(--ink-soft);
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 4px;
   }
 
-  .action {
-    display: flex;
+  h3 {
+    font-size: 18px;
+  }
+
+  .version p {
+    margin-top: 2px;
+    color: var(--ink-soft);
   }
 
   .choices {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 10px;
+  }
+
+  .credits {
+    color: var(--ink-soft);
+    font-size: 13px;
   }
 </style>

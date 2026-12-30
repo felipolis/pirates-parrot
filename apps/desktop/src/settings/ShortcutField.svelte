@@ -3,9 +3,9 @@
   current shortcut is suspended so pressing it does not start a dictation.
 -->
 <script lang="ts">
+  import Keycaps from '@pirates-parrot/ui/Keycaps.svelte';
   import { resumeShortcut, suspendShortcut } from '../lib/api/commands';
-  import { acceleratorFromEvent } from '../lib/shortcut';
-  import Keycaps from '../lib/ui/Keycaps.svelte';
+  import { acceleratorFromEvent, shortcutKeys } from '../lib/shortcut';
 
   interface Props {
     accelerator: string;
@@ -65,9 +65,9 @@
   onblur={() => void stopRecording(null)}
 >
   {#if recording}
-    <span class="prompt">Press the new shortcut… <small>Esc to cancel</small></span>
+    <span class="prompt">Press the new keys… <small>Esc to cancel</small></span>
   {:else}
-    <Keycaps {accelerator} />
+    <Keycaps keys={shortcutKeys(accelerator)} size="large" />
     <span class="change">Change</span>
   {/if}
 </button>
@@ -76,45 +76,47 @@
   .shortcut {
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 16px;
     width: 100%;
-    min-height: 50px;
-    padding: 8px 16px;
-    border: 1.5px solid rgb(51 36 26 / 45%);
-    border-radius: 10px;
-    background: rgb(255 250 235 / 50%);
+    min-height: 78px;
+    padding: 12px 22px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--sun-wash);
     text-align: left;
+    transition: border-color 120ms ease;
   }
 
-  .shortcut:hover {
-    border-color: var(--ink);
+  .shortcut:hover,
+  .recording {
+    border-color: var(--sun);
   }
 
-  .recording,
-  .recording:hover {
+  .recording {
     border-style: dashed;
-    border-color: var(--teal-ink);
-    background: var(--parchment-light);
-  }
-
-  .change {
-    margin-left: auto;
-    color: var(--teal-ink);
-    font-weight: 800;
   }
 
   .prompt {
-    color: var(--teal-ink);
-    font-family: var(--font-print);
-    font-size: 16px;
-    font-style: italic;
+    font-size: 18px;
+    font-weight: 900;
   }
 
   small {
-    margin-left: 6px;
-    color: var(--ink-soft);
-    font-family: var(--font-body);
-    font-size: 12px;
-    font-style: normal;
+    display: block;
+    color: var(--sun-deep);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .change {
+    color: var(--sun-deep);
+    font-weight: 800;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shortcut {
+      transition: none;
+    }
   }
 </style>

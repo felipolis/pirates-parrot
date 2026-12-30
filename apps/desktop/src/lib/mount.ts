@@ -1,8 +1,3 @@
-import '@fontsource-variable/nunito/wght.css';
-import '@fontsource/im-fell-english/latin-400.css';
-import '@fontsource/im-fell-english/latin-400-italic.css';
-import '@fontsource/im-fell-english-sc/latin-400.css';
-import '@fontsource/pirata-one/latin-400.css';
 import '../styles/base.css';
 import { mount, type Component } from 'svelte';
 

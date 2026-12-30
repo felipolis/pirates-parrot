@@ -1,7 +1,6 @@
 <!--
-  The settings window: the captain's log, one tab per subject. While the speech
-  model is missing, a short guide takes its place. Every change is saved
-  immediately.
+  The settings window: a menu beside one page per subject. While the speech model
+  is missing, a short guide takes their place. Every change is saved immediately.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -16,22 +15,29 @@
     ShortcutMode,
   } from '../lib/api/types';
   import {
-    faAnchor,
-    faCompass,
+    faBrain,
+    faCircleInfo,
     faCopy,
     faCrow,
+    faEarthAmericas,
+    faHandPointer,
     faKeyboard,
+    faMicrophone,
     faMicrophoneLines,
     faPaste,
+    faWalkieTalkie,
     type IconDefinition,
   } from '@fortawesome/free-solid-svg-icons';
+  import type { Mood } from '@pirates-parrot/ui/mood';
   import { skinById } from '@pirates-parrot/ui/skins';
+  import Notice from '../lib/ui/Notice.svelte';
   import OptionCard from '../lib/ui/OptionCard.svelte';
   import Section from '../lib/ui/Section.svelte';
+  import SelectField from '../lib/ui/SelectField.svelte';
   import Tabs from '../lib/ui/Tabs.svelte';
-  import Hero from './Hero.svelte';
   import ModelSection from './ModelSection.svelte';
   import ShortcutField from './ShortcutField.svelte';
+  import Sidebar from './Sidebar.svelte';
   import SkinPicker from './SkinPicker.svelte';
   import Updates from './Updates.svelte';
   import Welcome from './Welcome.svelte';
@@ -40,15 +46,15 @@
     value: T;
     title: string;
     description: string;
-    icon?: IconDefinition;
+    icon: IconDefinition;
   }
 
   const TABS = [
-    { id: 'model', label: 'Model', icon: faAnchor },
+    { id: 'model', label: 'Speech model', icon: faBrain },
     { id: 'listening', label: 'Listening', icon: faMicrophoneLines },
     { id: 'shortcut', label: 'Shortcut', icon: faKeyboard },
-    { id: 'crew', label: 'Crew', icon: faCrow },
-    { id: 'about', label: 'About', icon: faCompass },
+    { id: 'crew', label: 'The crew', icon: faCrow },
+    { id: 'about', label: 'About', icon: faCircleInfo },
   ] as const;
 
   type TabId = (typeof TABS)[number]['id'];
@@ -58,11 +64,13 @@
       value: 'toggle',
       title: 'Press to start, press to stop',
       description: 'Best for longer prompts.',
+      icon: faHandPointer,
     },
     {
       value: 'hold',
       title: 'Hold while talking',
-      description: 'Walkie-talkie style. Let go to finish.',
+      description: 'Like a walkie-talkie. Let go to finish.',
+      icon: faWalkieTalkie,
     },
   ];
 
@@ -70,7 +78,7 @@
     {
       value: 'copyAndPaste',
       title: 'Paste where I’m typing',
-      description: 'Lands right in your terminal or chat box. Also copied.',
+      description: 'Right into your terminal or chat box. Copied too.',
       icon: faPaste,
     },
     {
@@ -100,7 +108,18 @@
       ? app.settings.microphone
       : null,
   );
+  const microphoneOptions = $derived([
+    { value: '', label: 'System default' },
+    ...(microphones ?? []).map(({ id, name }) => ({ value: id, label: name })),
+    ...(missingMicrophone
+      ? [{ value: missingMicrophone, label: 'Saved microphone (not connected)' }]
+      : []),
+  ]);
+  const languageOptions = $derived(
+    languages.map(({ code, name }) => ({ value: code, label: name })),
+  );
   const status = $derived(engineSummary());
+  const mood = $derived(currentMood());
 
   onMount(() => {
     const connection = app.connect().then(
@@ -162,154 +181,126 @@
     }
   }
 
-  /**
-   * Saves a dropdown's new value. If the change is refused the dropdown is put
-   * back, since the settings it displays did not change.
-   */
-  async function saveSelection(
-    select: HTMLSelectElement,
-    change: Partial<Settings>,
-    current: string,
-  ) {
-    if (!(await save(change))) select.value = current;
+  function currentMood(): Mood {
+    if (status.tone === 'bad') return 'sorry';
+    if (app.phase === 'listening') return 'listening';
+    if (app.engine.state === 'ready') return 'idle';
+    return welcoming ? 'waving' : 'sleeping';
   }
 
   function engineSummary(): { label: string; tone: 'good' | 'pending' | 'bad' } {
     switch (app.engine.state) {
       case 'ready':
-        return { label: 'Ready to sail', tone: 'good' };
+        return { label: 'Ready', tone: 'good' };
       case 'installing':
-        return { label: 'Taking on cargo', tone: 'pending' };
+        return { label: 'Downloading', tone: 'pending' };
       case 'loading':
         return { label: 'Waking up', tone: 'pending' };
       case 'notInstalled':
-        return { label: 'Needs its ears', tone: 'pending' };
+        return { label: 'Needs its model', tone: 'pending' };
       case 'installFailed':
       case 'loadFailed':
-        return { label: 'Man overboard', tone: 'bad' };
+        return { label: 'Needs a hand', tone: 'bad' };
     }
   }
 </script>
 
-<Hero
-  {skin}
-  mood={app.engine.state === 'ready' ? 'idle' : 'sleeping'}
-  status={status.label}
-  tone={status.tone}
-/>
+{#snippet menu()}
+  <Tabs tabs={TABS} selected={tab} onSelect={(id) => (tab = id)} label="Settings" />
+{/snippet}
 
-<main class="page">
-  {#if pageError}
-    <p class="banner" role="alert">{pageError}</p>
-  {/if}
+<div class="window">
+  <Sidebar
+    {skin}
+    {mood}
+    status={status.label}
+    tone={status.tone}
+    menu={welcoming ? undefined : menu}
+  />
 
-  {#if app.settings}
-    {@const settings = app.settings}
+  <main>
+    {#if pageError}
+      <Notice>{pageError}</Notice>
+    {/if}
 
-    {#if welcoming}
-      <div class="sheet parchment">
-        <Welcome
-          engine={app.engine}
-          shortcut={settings.shortcut}
-          onError={showError}
-          onDone={() => (welcoming = false)}
-        />
-      </div>
-    {:else}
-      <div class="book">
-        <Tabs tabs={TABS} selected={tab} onSelect={(id) => (tab = id)} label="Settings" />
-        <div class="sheet parchment" id="{tab}-panel" role="tabpanel" aria-labelledby="{tab}-tab">
+    {#if app.settings}
+      {@const settings = app.settings}
+      {#if welcoming}
+        <div class="page">
+          <Welcome
+            engine={app.engine}
+            shortcut={settings.shortcut}
+            onError={showError}
+            onDone={() => (welcoming = false)}
+          />
+        </div>
+      {:else}
+        <div class="page" id="{tab}-panel" role="tabpanel" aria-labelledby="{tab}-tab">
           {#if tab === 'model'}
             <Section
               title="Speech model"
-              description="The parrot's ears. Runs on this computer, nothing you say ever leaves it."
+              description="How the parrot understands you. Nothing you say leaves this computer."
             >
               <ModelSection engine={app.engine} shortcut={settings.shortcut} />
             </Section>
           {:else if tab === 'listening'}
-            <Section title="Language" description="The tongue you speak to your parrot.">
-              <label class="field">
-                <span class="visually-hidden">Language</span>
-                <select
-                  value={settings.language}
-                  onchange={(event) =>
-                    void saveSelection(
-                      event.currentTarget,
-                      { language: event.currentTarget.value },
-                      settings.language,
-                    )}
-                >
-                  {#each languages as language (language.code)}
-                    <option value={language.code}>{language.name}</option>
-                  {/each}
-                </select>
-                <small>Automatic detection works it out every time you talk.</small>
-              </label>
+            <Section title="Language" description="What you speak to your parrot.">
+              <SelectField
+                label="Language"
+                icon={faEarthAmericas}
+                value={settings.language}
+                options={languageOptions}
+                onSelect={(language) => save({ language })}
+              />
+              <p class="hint">Automatic detection works it out every time you talk.</p>
             </Section>
-            <Section title="Microphone" description="The ear your parrot listens with.">
-              <label class="field">
-                <span class="visually-hidden">Microphone</span>
-                <select
-                  value={settings.microphone ?? ''}
-                  onchange={(event) =>
-                    void saveSelection(
-                      event.currentTarget,
-                      { microphone: event.currentTarget.value || null },
-                      settings.microphone ?? '',
-                    )}
-                >
-                  <option value="">System default</option>
-                  {#each microphones ?? [] as microphone (microphone.id)}
-                    <option value={microphone.id}>{microphone.name}</option>
-                  {/each}
-                  {#if missingMicrophone}
-                    <option value={missingMicrophone}>Saved microphone (not connected)</option>
-                  {/if}
-                </select>
-                {#if missingMicrophone}
-                  <small>Your saved microphone isn’t connected. Plug it in or pick another.</small>
-                {/if}
-              </label>
+            <Section title="Microphone" description="Where it listens to you.">
+              <SelectField
+                label="Microphone"
+                icon={faMicrophone}
+                value={settings.microphone ?? ''}
+                options={microphoneOptions}
+                onSelect={(microphone) => save({ microphone: microphone || null })}
+              />
+              {#if missingMicrophone}
+                <p class="hint">
+                  Your saved microphone isn’t connected. Plug it in or pick another.
+                </p>
+              {/if}
             </Section>
           {:else if tab === 'shortcut'}
-            <Section title="Shortcut" description="Ring the bell from any app, any time.">
+            <Section title="Shortcut" description="Works in any app, any time.">
               <ShortcutField
                 accelerator={settings.shortcut}
                 onChange={(shortcut) => save({ shortcut })}
                 onError={showError}
               />
               {#if app.shortcutProblem}
-                <p class="banner" role="alert">{app.shortcutProblem}. Try another combination.</p>
+                <Notice>{app.shortcutProblem}. Try another combination.</Notice>
               {/if}
               <div class="choices" role="radiogroup" aria-label="Shortcut behavior">
-                {#each SHORTCUT_MODES as choice (choice.value)}
+                {#each SHORTCUT_MODES as { value, ...choice } (value)}
                   <OptionCard
-                    title={choice.title}
-                    description={choice.description}
-                    selected={settings.shortcutMode === choice.value}
-                    onSelect={() => void save({ shortcutMode: choice.value })}
+                    {...choice}
+                    selected={settings.shortcutMode === value}
+                    onSelect={() => void save({ shortcutMode: value })}
                   />
                 {/each}
               </div>
             </Section>
-            <Section
-              title="When you finish talking"
-              description="Where the parrot drops your words."
-            >
+            <Section title="When you finish" description="Where your words go.">
               <div class="choices" role="radiogroup" aria-label="Output">
-                {#each OUTPUT_MODES as choice (choice.value)}
+                {#each OUTPUT_MODES as { value, ...choice } (value)}
                   <OptionCard
-                    title={choice.title}
-                    description={choice.description}
-                    icon={choice.icon}
-                    selected={settings.output === choice.value}
-                    onSelect={() => void save({ output: choice.value })}
+                    {...choice}
+                    selected={settings.output === value}
+                    onSelect={() => void save({ output: value })}
                   />
                 {/each}
               </div>
             </Section>
           {:else if tab === 'crew'}
-            <Section title="The crew" description="Pick your shipmate for the desktop.">
+            <Section title="The crew" description="Pick who keeps you company on the desktop.">
               <SkinPicker selected={skin.id} onSelect={(parrot) => void save({ parrot })} />
             </Section>
           {:else}
@@ -321,143 +312,40 @@
             />
           {/if}
         </div>
-      </div>
+      {/if}
     {/if}
-  {/if}
-
-  <footer>
-    <svg class="compass" viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="17" />
-      <path d="M20 4l3.5 16L20 36l-3.5-16z" />
-      <path d="M4 20l16-3.5L36 20l-16 3.5z" />
-    </svg>
-    <p>
-      Speech recognition by Cohere Transcribe 2,<br />
-      running on your own ship with transcribe.cpp.
-    </p>
-  </footer>
-</main>
+  </main>
+</div>
 
 <style>
-  :global(html) {
-    background: var(--sea-deep);
+  .window {
+    display: grid;
+    grid-template-columns: 264px 1fr;
+    height: 100vh;
   }
 
-  :global(body) {
-    min-height: 100vh;
-    background: var(--sea-deep);
+  /* The scrollbar's room is always kept, so pages never shift sideways. */
+  main {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    overflow-y: auto;
+    padding: 24px 22px 24px 34px;
+    scrollbar-gutter: stable;
   }
 
   .page {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    max-width: 700px;
-    margin: 0 auto;
-    padding: 4px 20px 28px;
-  }
-
-  /* The tabs stand on the sheet they open, with no gap between them. */
-  .book {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* One page of the log, framed by a double ink rule like an old chart. */
-  .sheet {
-    position: relative;
-    padding: 24px 26px 26px;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-lift);
-  }
-
-  .sheet::before {
-    content: '';
-    position: absolute;
-    inset: 6px;
-    border: 1px solid rgb(51 36 26 / 30%);
-    border-radius: calc(var(--radius) - 5px);
-    box-shadow: inset 0 0 0 3px rgb(51 36 26 / 6%);
-    pointer-events: none;
-  }
-
-  .banner {
-    margin: 0;
-    padding: 10px 14px;
-    border-left: 4px solid var(--scarlet);
-    border-radius: 6px;
-    background: var(--scarlet-wash);
-    color: var(--scarlet-dark);
-    font-weight: 700;
-  }
-
-  .field {
-    display: grid;
-    align-content: start;
-    gap: 6px;
-    /* Long microphone names must not widen the grid column. */
-    min-width: 0;
-  }
-
-  .field small {
-    color: var(--ink-soft);
-    font-family: var(--font-print);
-    font-size: 14px;
-    font-style: italic;
-  }
-
-  select {
-    width: 100%;
-    height: 40px;
-    text-overflow: ellipsis;
-    padding: 0 36px 0 12px;
-    border: 1.5px solid rgb(51 36 26 / 45%);
-    border-radius: 10px;
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2333241a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-        no-repeat right 14px center / 12px 8px,
-      rgb(255 250 235 / 55%);
-    font-weight: 700;
-    appearance: none;
-  }
-
-  select:hover {
-    border-color: var(--ink);
+    gap: 24px;
   }
 
   .choices {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 10px;
   }
 
-  footer {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    padding-top: 6px;
-    color: var(--foam-soft);
-    text-align: center;
-  }
-
-  footer p {
-    margin: 0;
-    font-family: var(--font-print);
+  .hint {
+    color: var(--ink-soft);
     font-size: 14px;
-    font-style: italic;
-    opacity: 0.85;
-  }
-
-  .compass {
-    width: 34px;
-    height: 34px;
-    fill: none;
-    stroke: var(--brass-light);
-    stroke-width: 1.2;
-    stroke-linejoin: round;
-  }
-
-  .compass path:first-of-type {
-    fill: var(--brass);
   }
 </style>

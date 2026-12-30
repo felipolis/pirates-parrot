@@ -6,6 +6,7 @@
   import type { IconDefinition } from '@fortawesome/fontawesome-common-types';
   import { faApple, faLinux, faWindows } from '@fortawesome/free-brands-svg-icons';
   import { faDownload } from '@fortawesome/free-solid-svg-icons';
+  import Button from '@pirates-parrot/ui/Button.svelte';
   import Icon from '@pirates-parrot/ui/Icon.svelte';
   import { onMount, type Snippet } from 'svelte';
   import { formatSize, type Installer, type Platform } from '@pirates-parrot/releases';
@@ -15,12 +16,11 @@
   interface Props {
     release: Release | null;
     repositoryUrl: string;
-    align?: 'start' | 'center';
     /** Shown next to the button, such as a link to the source code. */
     children?: Snippet;
   }
 
-  let { release, repositoryUrl, align = 'start', children }: Props = $props();
+  let { release, repositoryUrl, children }: Props = $props();
 
   interface Offer {
     system: string;
@@ -60,13 +60,13 @@
   );
 </script>
 
-<div class="download {align}">
+<div class="download">
   {#if release}
     <div class="actions">
-      <a class="button" href={main?.url ?? release.url}>
-        <Icon icon={main && offer ? offer.icon : faDownload} size={19} fixedWidth />
+      <Button href={main?.url ?? release.url} variant="primary" size="large">
+        <Icon icon={main && offer ? offer.icon : faDownload} size={20} fixedWidth />
         {main && offer ? `Download for ${offer.system}` : 'Download'}
-      </a>
+      </Button>
       {@render children?.()}
     </div>
     <p class="meta">
@@ -79,7 +79,7 @@
     </p>
   {:else}
     <div class="actions">
-      <a class="button" href={repositoryUrl}>Follow it on GitHub</a>
+      <Button href={repositoryUrl} variant="primary" size="large">Follow it on GitHub</Button>
       {@render children?.()}
     </div>
     <p class="meta">The first release is on its way.</p>
@@ -89,77 +89,20 @@
 <style>
   .download {
     display: grid;
-    gap: 14px;
-  }
-
-  .start {
-    justify-items: start;
-  }
-
-  .center {
     justify-items: center;
+    gap: 16px;
     text-align: center;
-  }
-
-  .center .actions {
-    justify-content: center;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 14px;
-  }
-
-  .button {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 54px;
-    padding: 0 28px;
-    border-radius: 999px;
-    background: linear-gradient(
-      var(--brass-light),
-      color-mix(in srgb, var(--brass-light) 70%, var(--brass))
-    );
-    box-shadow:
-      0 3px 0 var(--brass-dark),
-      0 12px 28px color-mix(in srgb, var(--brass-light) 18%, transparent);
-    color: var(--ink);
-    font-size: 17px;
-    font-weight: 800;
-    text-decoration: none;
-    transition:
-      transform 120ms ease,
-      box-shadow 120ms ease;
-  }
-
-  .button:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      0 5px 0 var(--brass-dark),
-      0 16px 34px color-mix(in srgb, var(--brass-light) 26%, transparent);
-  }
-
-  .button:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 var(--brass-dark);
+    justify-content: center;
+    gap: 14px;
   }
 
   .meta {
-    color: var(--foam-soft);
-    font-size: 14px;
-  }
-
-  .meta a {
-    color: var(--foam);
-    text-underline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .button {
-      transition: none;
-    }
+    font-size: 15px;
+    font-weight: 600;
   }
 </style>

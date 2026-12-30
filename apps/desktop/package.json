@@ -11,10 +11,6 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "catalog:",
-    "@fontsource/im-fell-english": "catalog:",
-    "@fontsource/im-fell-english-sc": "catalog:",
-    "@fontsource/pirata-one": "catalog:",
     "@fortawesome/free-solid-svg-icons": "catalog:",
     "@pirates-parrot/ui": "workspace:*",
     "@tauri-apps/api": "^2"
