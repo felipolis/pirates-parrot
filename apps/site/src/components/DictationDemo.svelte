@@ -76,7 +76,10 @@
   });
 
   const shown = $derived(reducedMotion.current ? FINISHED_STEP : step);
-  const heardText = $derived(wordsOf(shown.phrase).slice(0, shown.heard).join(' '));
+  const heardWords = $derived(wordsOf(shown.phrase).slice(0, shown.heard));
+  const heardText = $derived(heardWords.join(' '));
+  /** The newest word is dimmed until the next one confirms it, as in the app. */
+  const isTentative = $derived(shown.heard < wordsOf(shown.phrase).length);
   const level = $derived(shown.heard === 0 ? 0 : (SPEAKING_LEVELS[shown.heard % 2] ?? 0));
 </script>
 
@@ -103,7 +106,11 @@
         {shown.pasted ? 'Pasted!' : 'Listening'}
       </p>
       <p class="words" class:placeholder={!heardText}>
-        {heardText || 'Speak up, I’m all ears…'}
+        {#if isTentative && heardText}
+          {heardWords.slice(0, -1).join(' ')} <span class="tentative">{heardWords.at(-1)}</span>
+        {:else}
+          {heardText || 'Speak up, I’m all ears…'}
+        {/if}
       </p>
     </div>
     <Parrot {skin} mood={moodOf(shown)} {level} size={92} />
@@ -264,6 +271,10 @@
     font-size: 15px;
     font-weight: 650;
     line-height: 1.45;
+  }
+
+  .tentative {
+    color: var(--ink-faint);
   }
 
   .placeholder {

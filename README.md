@@ -17,11 +17,15 @@ entirely on your computer**. Press a shortcut (or click the parrot), say what yo
 words appear as you speak. When you stop, the text is pasted into whatever you were typing in:
 a terminal running Claude Code or Codex, a chat box, an editor.
 
-- **Live transcription.** Words show up while you talk, not after.
+- **Live transcription that corrects itself.** Words show up while you talk, and the parrot goes
+  back to fix one when the rest of the sentence makes it clear.
+- **Forgives thinking out loud.** Say "I want the, I want the, I want the button" and it writes
+  "I want the button". "Very, very good" stays as you said it.
 - **Private by design.** Audio never leaves your machine. No account, no cloud, no database.
 - **Stays out of the way.** A parrot in the corner of your screen that never steals focus.
 - **Multilingual.** English, Portuguese, Spanish, French, German, Japanese and more, with
-  automatic language detection, punctuation and capitalization.
+  automatic language detection, punctuation and capitalization. English terms in the middle of
+  another language, like _commit_ or _pull request_, come out right.
 - **Pick your crewmate.** Captain Scarlet, Blue Jack, Cabin Boy, Old Salt and Phantom Polly.
 - **Keeps itself current.** It tells you when a new version is out and installs it when you say so.
 
@@ -46,8 +50,8 @@ Pirate's Parrot is not code-signed yet, so your system will warn you the first t
 - **Linux:** make the AppImage executable with `chmod +x`, or install the package with your
   package manager (for example `sudo apt install ./<downloaded-file>.deb`).
 
-On first launch the settings window opens so you can download the speech model (about 475 MB).
-After that the app works offline.
+On first launch the settings window opens so you can download the speech model (2.35 GB on
+computers with a capable graphics card, 529 MB on the others). After that the app works offline.
 
 ### Uninstalling
 
@@ -66,21 +70,24 @@ To remove them too on Windows, tick **Delete the application data** in the unins
 ## How it works
 
 Speech recognition runs on
-[NVIDIA Nemotron 3.5 ASR Streaming](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b),
-a 600M-parameter cache-aware streaming model, executed on the CPU by
-[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). It processes each new slice of audio once,
-which is what makes real-time transcription possible on an ordinary laptop: about ten times
-faster than real time on a modern CPU, no GPU required.
+[Cohere Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0), executed by
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) on your graphics card or
+processor. The app looks at the computer and picks the most accurate of its two sizes that keeps
+up with live speech:
 
-The model (about 475 MB) is downloaded once, from the settings window, from the official
-sherpa-onnx release and verified against a pinned SHA-256 checksum. Three variants trade latency
-for accuracy:
+| Model                    | Download | Used on                                                      |
+| ------------------------ | -------- | ------------------------------------------------------------ |
+| Cohere Transcribe 2      | 2.35 GB  | Graphics cards with 4 GB of memory or more, Apple silicon    |
+| Cohere Transcribe 2 Nano | 529 MB   | Everything else: integrated graphics, or the processor alone |
 
-| Variant  | Chunk  | Best for                                 |
-| -------- | ------ | ---------------------------------------- |
-| Fast     | 160 ms | Seeing words the instant you say them    |
-| Balanced | 560 ms | Everyday use (default)                   |
-| Accurate | 1.12 s | Long dictations where every word matters |
+While you talk, the parrot listens to the current stretch of speech again and again, a few times
+per second. That is how later words correct earlier ones, and why the text is ready the moment you
+stop. The newest words are dimmed until a second pass agrees with them.
+[Silero VAD](https://github.com/snakers4/silero-vad) tells speech from silence, so pauses cost
+nothing, and a small set of rules drops the words people repeat while they think.
+
+The model is downloaded once, from the settings window, from a fixed revision on Hugging Face, and
+verified against a pinned SHA-256 checksum.
 
 Besides that download, the only thing the app asks the internet is whether a new version is out
 (see [Updates](#updates)). What you say, and the text it becomes, never leave your computer.
@@ -95,16 +102,16 @@ Besides that download, the only thing the app asks the internet is whether a new
    is and also copied to the clipboard.
 
 Drag the parrot anywhere; it remembers the spot. Right-click it, or use the tray icon, to hide it
-or open the settings, where tabs let you change the model, language, microphone, shortcut
+or open the settings, where tabs let you change the language, microphone, shortcut
 (toggle or hold-to-talk), what happens to the text and your parrot. A hidden parrot still pops
 up while it listens to you, then goes away again.
 
-> **Tip:** automatic language detection produces the best punctuation. Pick a fixed language only
-> if detection guesses wrong for you.
+> **Tip:** leave the language on automatic to switch languages between dictations. Pick a fixed one
+> only if detection guesses wrong for you.
 
 <table>
   <tr>
-    <td><img src="docs/media/settings-model.webp" alt="The Model tab of the settings: Fast, Balanced and Accurate." /></td>
+    <td><img src="docs/media/settings-model.webp" alt="The Model tab of the settings: the speech model and the graphics card it runs on." /></td>
     <td><img src="docs/media/settings-crew.webp" alt="The Crew tab of the settings: the five parrots to choose from." /></td>
   </tr>
 </table>
@@ -128,9 +135,8 @@ and conventions, for people and AI coding agents alike.
 - [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io)
 - The [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your platform. On Linux
   also `libasound2-dev` (microphone) and `libxdo-dev` (pasting).
-
-The sherpa-onnx native libraries are downloaded automatically by its build script on the first
-build.
+- [CMake](https://cmake.org) and, on Windows and Linux, the
+  [Vulkan SDK](https://vulkan.lunarg.com/sdk/home), to compile the speech engine
 
 ### Commands
 
@@ -156,8 +162,8 @@ which only the release workflow can do; its installers are for trying out a buil
 publishing. Other Tauri commands run through `pnpm tauri …`.
 
 Building fills the disk: Rust's `target` folder alone can pass 40 GB. `pnpm clean:all` deletes
-the builds, the installed dependencies, the speech models, the app's cache and logs, and Tauri's
-cache (shared with your other projects, which download again what they need). It keeps the app's
+the builds, the installed dependencies, the speech models, the app's cache and logs, and the caches
+of Tauri and the speech engine (shared with your other projects, which fill them again when needed). It keeps the app's
 settings and any `.env` file. An installed Pirate's Parrot uses the same models, so it will ask
 to download them again too. Close the app first, and run `pnpm install` before working on the
 project again.
@@ -165,7 +171,7 @@ project again.
 To try the speech engine without the app, transcribe a WAV file with an installed model:
 
 ```sh
-cargo run --release -p parrot-core --example transcribe_wav -- <model-dir> <audio.wav> [pt-BR]
+cargo run --release -p parrot-core --example transcribe_wav -- <model-dir> <audio.wav> [pt]
 ```
 
 ### Project layout
@@ -185,7 +191,7 @@ packages/
                       SVG mascot and its skins, the icons and the waves
   releases/           What each release file is and who it is for, read by the
                       website and by the release workflow
-crates/parrot-core/   Speech engine: microphone capture, streaming recognition,
+crates/parrot-core/   Speech engine: microphone capture, live recognition,
                       model download and installation. No UI code.
 tools/
   clean.ts            Deletes everything generated or downloaded, for `pnpm clean:all`
@@ -277,7 +283,8 @@ repository variable `SITE_URL` adds a link to the website in the download guide.
 
 Pirate's Parrot is released under the [MIT license](LICENSE).
 
-- Speech model: NVIDIA Nemotron 3.5 ASR Streaming 0.6B, under the OpenMDW-1.1 license, which
-  permits commercial use. The model is downloaded at runtime and is not redistributed here.
-- Inference: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) and ONNX Runtime.
+- Speech models: Cohere Transcribe 2 (Apache-2.0) and Silero VAD (MIT), as
+  [converted](https://huggingface.co/handy-computer) for transcribe.cpp. They are downloaded at
+  runtime and are not redistributed here.
+- Inference: [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (MIT).
 - App shell: [Tauri](https://tauri.app) and [Svelte](https://svelte.dev).

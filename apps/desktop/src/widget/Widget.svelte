@@ -15,7 +15,7 @@
   } from '../lib/api/commands';
   import { errorMessage } from '../lib/api/errors';
   import { onEvent } from '../lib/api/events';
-  import type { Corner, DictationResult } from '../lib/api/types';
+  import type { Corner, DictationResult, LiveTranscript } from '../lib/api/types';
   import type { Mood } from '@pirates-parrot/ui/mood';
   import Parrot from '@pirates-parrot/ui/Parrot.svelte';
   import { skinById } from '@pirates-parrot/ui/skins';
@@ -29,8 +29,10 @@
     error: 4500,
   };
 
+  const SILENCE: LiveTranscript = { confirmed: '', tentative: '' };
+
   const app = new AppState();
-  let transcript = $state('');
+  let transcript = $state.raw(SILENCE);
   let level = $state(0);
   let feedback = $state<Feedback | null>(null);
   let listeningSince = $state(0);
@@ -43,11 +45,14 @@
 
   const skin = $derived(skinById(app.settings?.parrot));
   const ready = $derived(app.engine.state === 'ready');
+  const engineFailed = $derived(
+    app.engine.state === 'installFailed' || app.engine.state === 'loadFailed',
+  );
   const expanded = $derived(app.phase !== 'idle' || feedback !== null);
   const mood = $derived(currentMood());
 
   function currentMood(): Mood {
-    if (feedback?.tone === 'error' || app.engine.state === 'failed') return 'error';
+    if (feedback?.tone === 'error' || engineFailed) return 'error';
     if (feedback?.tone === 'success') return 'happy';
     if (app.phase === 'listening') return 'listening';
     if (app.phase === 'finishing') return 'thinking';
@@ -79,7 +84,7 @@
   function startListening() {
     clearTimeout(feedbackTimer);
     feedback = null;
-    transcript = '';
+    transcript = SILENCE;
     level = 0;
     listeningSince = Date.now();
     now = listeningSince;
@@ -94,10 +99,10 @@
       onEvent('dictation-phase', (phase) => {
         if (phase === 'listening') startListening();
       }),
-      onEvent('transcript', (text) => (transcript = text)),
+      onEvent('transcript', (live) => (transcript = live)),
       onEvent('level', (value) => (level = value)),
       onEvent('dictation-result', (result) => {
-        if (result.kind === 'delivered') transcript = result.text;
+        if (result.kind === 'delivered') transcript = { confirmed: result.text, tentative: '' };
         showFeedback(feedbackFor(result));
       }),
     ]).catch((error: unknown) => {
@@ -189,8 +194,7 @@
       dragged = false;
       return;
     }
-    // A dictation under way is always the click's business, even while the
-    // engine reloads after a model switch in the settings.
+    // A dictation under way is always the click's business.
     (ready || app.phase !== 'idle' ? toggleDictation() : openSettings()).catch(showFailure);
   }
 
@@ -208,7 +212,8 @@
         return 'Downloading the speech model…';
       case 'loading':
         return 'Waking up…';
-      case 'failed':
+      case 'installFailed':
+      case 'loadFailed':
         return 'Something is wrong. Click to open settings.';
       case 'notInstalled':
         return 'Click to download the speech model';

@@ -2,10 +2,8 @@
 // `src-tauri/src` (settings.rs, engine.rs, events.rs, commands.rs) and
 // `crates/parrot-core/src`.
 
-/** Locale code such as `pt-BR`, or `auto`. */
+/** Language code such as `pt`, or `auto`. */
 export type LanguageCode = string;
-
-export type ModelId = 'nemotron-fast' | 'nemotron-balanced' | 'nemotron-accurate';
 
 export type ShortcutMode = 'toggle' | 'hold';
 
@@ -16,7 +14,6 @@ export interface Settings {
   shortcut: string;
   shortcutMode: ShortcutMode;
   language: LanguageCode;
-  model: ModelId;
   /** Microphone identifier, or `null` for the system default. */
   microphone: string | null;
   output: OutputMode;
@@ -26,17 +23,37 @@ export interface Settings {
   checkForUpdates: boolean;
 }
 
-export type InstallProgress =
-  { stage: 'downloading'; downloaded: number; total: number } | { stage: 'extracting' };
+/** The model picked for this computer. */
+export interface ModelInfo {
+  name: string;
+  downloadBytes: number;
+  /** Name of the graphics card or processor the model runs on. */
+  processor: string;
+}
+
+/** How much of the model has been downloaded, in bytes. */
+export interface DownloadProgress {
+  downloaded: number;
+  total: number;
+}
 
 export type EngineStatus =
-  | { state: 'notInstalled' }
-  | { state: 'installing'; progress: InstallProgress }
+  | { state: 'notInstalled'; model: ModelInfo }
+  | { state: 'installing'; progress: DownloadProgress }
   | { state: 'loading' }
-  | { state: 'ready' }
-  | { state: 'failed'; message: string };
+  | { state: 'ready'; model: ModelInfo }
+  | { state: 'installFailed'; message: string }
+  | { state: 'loadFailed' };
 
 export type DictationPhase = 'idle' | 'listening' | 'finishing';
+
+/** A dictation as it reads while the user talks. */
+export interface LiveTranscript {
+  /** Words that rarely change anymore. */
+  confirmed: string;
+  /** The newest words, still likely to change. */
+  tentative: string;
+}
 
 export type DictationResult =
   | { kind: 'delivered'; text: string; pasted: boolean }
@@ -57,15 +74,6 @@ export interface Snapshot {
 /** A newer version of the app, ready to install. */
 export interface AvailableUpdate {
   version: string;
-}
-
-export interface ModelInfo {
-  id: ModelId;
-  name: string;
-  description: string;
-  chunkMs: number;
-  downloadBytes: number;
-  installed: boolean;
 }
 
 export interface LanguageOption {

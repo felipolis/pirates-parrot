@@ -4,7 +4,6 @@
 -->
 <script lang="ts">
   import { faCheck, type IconDefinition } from '@fortawesome/free-solid-svg-icons';
-  import type { Snippet } from 'svelte';
   import Icon from '@pirates-parrot/ui/Icon.svelte';
 
   interface Props {
@@ -13,11 +12,9 @@
     icon?: IconDefinition;
     selected: boolean;
     onSelect: () => void;
-    /** Content under the card, such as a badge or a secondary action. */
-    extra?: Snippet;
   }
 
-  let { title, description, icon, selected, onSelect, extra }: Props = $props();
+  let { title, description, icon, selected, onSelect }: Props = $props();
 </script>
 
 <div class="option" class:selected>
@@ -33,9 +30,6 @@
       <span class="description">{description}</span>
     {/if}
   </button>
-  {#if extra}
-    <div class="extra">{@render extra()}</div>
-  {/if}
 </div>
 
 <style>
@@ -121,10 +115,6 @@
   .description {
     color: var(--ink-soft);
     font-size: 13px;
-  }
-
-  .extra {
-    padding: 0 16px 14px;
   }
 
   @media (prefers-reduced-motion: reduce) {

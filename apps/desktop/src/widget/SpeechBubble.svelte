@@ -10,13 +10,13 @@
 </script>
 
 <script lang="ts">
-  import type { Corner, DictationPhase } from '../lib/api/types';
+  import type { Corner, DictationPhase, LiveTranscript } from '../lib/api/types';
 
   interface Props {
     /** Corner of the widget holding the parrot; the bubble's tail points there. */
     corner: Corner;
     phase: DictationPhase;
-    transcript: string;
+    transcript: LiveTranscript;
     feedback: Feedback | null;
     elapsedMs: number;
     onFinish: () => void;
@@ -26,6 +26,8 @@
   let { corner, phase, transcript, feedback, elapsedMs, onFinish, onDiscard }: Props = $props();
 
   let textElement = $state<HTMLParagraphElement>();
+
+  const isSilent = $derived(!transcript.confirmed && !transcript.tentative);
 
   const status = $derived(
     feedback?.message ?? (phase === 'finishing' ? 'Writing it down…' : 'Listening'),
@@ -63,8 +65,12 @@
     {/if}
   </header>
 
-  <p class="text" class:placeholder={!transcript} bind:this={textElement}>
-    {transcript || (phase === 'listening' ? 'Speak up, I’m all ears…' : '')}
+  <p class="text" class:placeholder={isSilent} bind:this={textElement}>
+    {#if !isSilent}
+      {transcript.confirmed} <span class="tentative">{transcript.tentative}</span>
+    {:else if phase === 'listening'}
+      Speak up, I’m all ears…
+    {/if}
   </p>
 </section>
 
@@ -243,6 +249,11 @@
     font-weight: 600;
     line-height: 1.45;
     word-wrap: break-word;
+  }
+
+  /* Words the parrot has heard only once and may still correct. */
+  .tentative {
+    color: var(--ink-faint);
   }
 
   .placeholder {

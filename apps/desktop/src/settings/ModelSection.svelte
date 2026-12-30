@@ -1,30 +1,21 @@
-<!-- Status of the active speech model, its download, and the choice of model. -->
+<!-- Status of the speech model, its download, and where it runs. -->
 <script lang="ts">
-  import { cancelModelInstall, installModel, removeModel } from '../lib/api/commands';
+  import { cancelModelInstall, installModel, loadModel } from '../lib/api/commands';
   import { errorMessage } from '../lib/api/errors';
-  import type { EngineStatus, ModelId, ModelInfo } from '../lib/api/types';
-  import { formatDuration, formatMegabytes } from '../lib/format';
+  import type { EngineStatus } from '../lib/api/types';
+  import { formatBytes } from '../lib/format';
   import Button from '../lib/ui/Button.svelte';
   import Keycaps from '../lib/ui/Keycaps.svelte';
-  import OptionCard from '../lib/ui/OptionCard.svelte';
   import VoyageProgress from '../lib/ui/VoyageProgress.svelte';
 
   interface Props {
     engine: EngineStatus;
-    models: ModelInfo[];
-    /** The model chosen in the settings. */
-    activeModel: ModelId;
     shortcut: string;
-    onSelect: (model: ModelId) => void;
-    /** Called after a model was deleted so the list can be refreshed. */
-    onRemoved: () => void;
   }
 
-  let { engine, models, activeModel, shortcut, onSelect, onRemoved }: Props = $props();
+  let { engine, shortcut }: Props = $props();
 
   let actionError = $state<string | null>(null);
-
-  const active = $derived(models.find((model) => model.id === activeModel));
 
   async function run(action: () => Promise<void>) {
     actionError = null;
@@ -34,31 +25,21 @@
       actionError = errorMessage(error);
     }
   }
-
-  function remove(model: ModelId) {
-    void run(async () => {
-      await removeModel(model);
-      onRemoved();
-    });
-  }
 </script>
 
 <div class="status">
   {#if engine.state === 'notInstalled'}
     <p>
-      Your parrot needs its ears before the voyage. Download the <strong>{active?.name}</strong>
-      model ({formatMegabytes(active?.downloadBytes ?? 0)}) once; it never leaves this computer.
+      Your parrot needs its ears before the voyage. Download the <strong>
+        {engine.model.name}
+      </strong>
+      model ({formatBytes(engine.model.downloadBytes)}) once; it never leaves this computer.
     </p>
     <Button variant="primary" onclick={() => void run(installModel)}>Download model</Button>
   {:else if engine.state === 'installing'}
-    {#if engine.progress.stage === 'downloading'}
-      {@const { downloaded, total } = engine.progress}
-      <VoyageProgress fraction={downloaded / total} label="Downloading the speech model" />
-      <p>Sailing in… {formatMegabytes(downloaded)} of {formatMegabytes(total)}</p>
-    {:else}
-      <VoyageProgress fraction={null} label="Unpacking the speech model" />
-      <p>Treasure found! Unpacking it…</p>
-    {/if}
+    {@const { downloaded, total } = engine.progress}
+    <VoyageProgress fraction={downloaded / total} label="Downloading the speech model" />
+    <p>Sailing in… {formatBytes(downloaded)} of {formatBytes(total)}</p>
     <Button onclick={() => void run(cancelModelInstall)}>Cancel</Button>
   {:else if engine.state === 'loading'}
     <p>The parrot is waking up…</p>
@@ -67,9 +48,16 @@
       <strong>Ready to sail.</strong> Press <Keycaps accelerator={shortcut} /> or click the parrot to
       start talking.
     </p>
-  {:else}
+  {:else if engine.state === 'installFailed'}
     <p class="failed">{engine.message}</p>
     <Button variant="primary" onclick={() => void run(installModel)}>Download again</Button>
+  {:else}
+    <p class="failed">
+      The parrot couldn’t open its speech model. Try again and, if that doesn’t help, download it
+      again.
+    </p>
+    <Button variant="link" onclick={() => void run(installModel)}>Download again</Button>
+    <Button variant="primary" onclick={() => void run(loadModel)}>Try again</Button>
   {/if}
 </div>
 
@@ -77,29 +65,19 @@
   <p class="failed" role="alert">{actionError}</p>
 {/if}
 
-<div class="models" role="radiogroup" aria-label="Speech model">
-  {#each models as model (model.id)}
-    <OptionCard
-      title={model.name}
-      description="{formatDuration(model.chunkMs)} · {model.description}"
-      selected={model.id === activeModel}
-      onSelect={() => onSelect(model.id)}
-    >
-      {#snippet extra()}
-        <div class="footer">
-          {#if model.installed}
-            <span class="aboard">In the hold</span>
-            {#if model.id !== activeModel}
-              <Button variant="link" onclick={() => remove(model.id)}>Delete</Button>
-            {/if}
-          {:else}
-            <span class="size">{formatMegabytes(model.downloadBytes)} download</span>
-          {/if}
-        </div>
-      {/snippet}
-    </OptionCard>
-  {/each}
-</div>
+{#if engine.state === 'notInstalled' || engine.state === 'ready'}
+  <dl class="facts">
+    <div>
+      <dt>Model</dt>
+      <dd>{engine.model.name}</dd>
+    </div>
+    <div>
+      <dt>Runs on</dt>
+      <dd>{engine.model.processor}</dd>
+    </div>
+  </dl>
+  <p class="note">The parrot picks the most accurate model this computer can run while you talk.</p>
+{/if}
 
 <style>
   .status {
@@ -124,31 +102,29 @@
     font-weight: 700;
   }
 
-  .models {
+  .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px 24px;
+    margin: 0;
   }
 
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  dt {
+    color: var(--ink-soft);
+    font-family: var(--font-print-caps);
+    font-size: 15px;
   }
 
-  .aboard {
-    padding: 1px 9px 2px;
-    border-radius: 999px;
-    background: var(--kelp);
-    color: var(--parchment-light);
-    font-size: 12px;
-    font-weight: 800;
-  }
-
-  .size {
-    color: var(--ink-faint);
-    font-size: 12px;
+  dd {
+    margin: 2px 0 0;
     font-weight: 700;
+  }
+
+  .note {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-print);
+    font-size: 14px;
+    font-style: italic;
   }
 </style>

@@ -5,16 +5,12 @@ import type {
   AvailableUpdate,
   InputDevice,
   LanguageOption,
-  ModelId,
-  ModelInfo,
   Settings,
   Snapshot,
   WidgetLayout,
 } from './types';
 
 export const getSnapshot = () => invoke<Snapshot>('get_snapshot');
-
-export const listModels = () => invoke<ModelInfo[]>('list_models');
 
 export const listLanguages = () => invoke<LanguageOption[]>('list_languages');
 
@@ -31,7 +27,7 @@ export const installModel = (): Promise<void> => invoke('install_model');
 
 export const cancelModelInstall = (): Promise<void> => invoke('cancel_model_install');
 
-export const removeModel = (model: ModelId): Promise<void> => invoke('remove_model', { model });
+export const loadModel = (): Promise<void> => invoke('load_model');
 
 export const suspendShortcut = (): Promise<void> => invoke('suspend_shortcut');
 

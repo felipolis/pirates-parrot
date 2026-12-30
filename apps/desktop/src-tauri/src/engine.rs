@@ -1,42 +1,53 @@
-//! Lifecycle of the speech model: which one is active, whether it is
-//! installed, downloading, loading or ready to transcribe.
+//! Lifecycle of the speech model: which one suits this computer, and whether
+//! it is missing, downloading, loading or ready to transcribe.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use parrot_core::{InstallProgress, ModelFiles, ModelId, ModelStore, Transcriber};
+use parrot_core::{DownloadProgress, Error, ModelId, ModelStore, Processor, Transcriber};
 use serde::Serialize;
 use tauri::async_runtime::spawn_blocking;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 use crate::error::AppError;
 use crate::events;
+use crate::windows;
 
-/// State of the active model as shown to the user.
+/// State of the speech model as shown to the user.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum EngineStatus {
-    NotInstalled,
-    Installing { progress: InstallProgress },
+    NotInstalled {
+        model: ModelInfo,
+    },
+    Installing {
+        progress: DownloadProgress,
+    },
     Loading,
-    Ready,
-    Failed { message: String },
+    Ready {
+        model: ModelInfo,
+    },
+    /// The download stopped; `message` says why.
+    InstallFailed {
+        message: String,
+    },
+    /// The model is installed but could not be loaded. Why is in the log: it
+    /// is too technical to help the user.
+    LoadFailed,
 }
 
-/// A model from the catalog, with its local state.
-#[derive(Debug, Clone, Serialize)]
+/// The model picked for this computer.
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelInfo {
-    pub id: ModelId,
-    pub name: &'static str,
-    pub description: &'static str,
-    pub chunk_ms: u32,
-    pub download_bytes: u64,
-    pub installed: bool,
+    name: &'static str,
+    download_bytes: u64,
+    /// Name of the graphics card or processor the model runs on.
+    processor: String,
 }
 
-/// Owns the loaded [`Transcriber`] and the background jobs that install and
-/// load models.
+/// Owns the loaded [`Transcriber`] and the background job that installs or
+/// loads it.
 #[derive(Debug)]
 pub struct Engine {
     store: ModelStore,
@@ -45,37 +56,20 @@ pub struct Engine {
 
 #[derive(Debug)]
 struct Inner {
-    active: ModelId,
     status: EngineStatus,
     transcriber: Option<Arc<Transcriber>>,
-    install: Option<InstallJob>,
-    /// The user asked to download the active model while a cancelled download
-    /// of another one was still stopping; it starts as soon as that one has.
-    install_queued: bool,
-    /// Bumped whenever the active model changes, so a load or install that
-    /// finishes after the user switched models does not clobber the new state.
-    generation: u64,
-}
-
-#[derive(Debug)]
-struct InstallJob {
-    model: ModelId,
-    cancel: Arc<AtomicBool>,
-    /// Last progress reported, shown again if the user returns to this model.
-    progress: InstallProgress,
+    /// Cancels the job under way. Only one runs at a time.
+    job: Option<Arc<AtomicBool>>,
 }
 
 impl Engine {
-    pub fn new(store: ModelStore, active: ModelId) -> Self {
+    pub fn new(store: ModelStore) -> Self {
         Self {
             store,
             inner: Mutex::new(Inner {
-                active,
-                status: EngineStatus::NotInstalled,
+                status: EngineStatus::Loading,
                 transcriber: None,
-                install: None,
-                install_queued: false,
-                generation: 0,
+                job: None,
             }),
         }
     }
@@ -89,216 +83,128 @@ impl Engine {
         self.lock().transcriber.clone()
     }
 
-    pub fn models(&self) -> Vec<ModelInfo> {
-        ModelId::ALL
-            .iter()
-            .map(|&id| {
-                let spec = id.spec();
-                ModelInfo {
-                    id,
-                    name: spec.name,
-                    description: spec.description,
-                    chunk_ms: spec.chunk_ms,
-                    download_bytes: spec.archive_size,
-                    installed: self.store.is_installed(id),
-                }
-            })
-            .collect()
-    }
-
-    /// Makes `model` the active one and loads it in the background if it is
-    /// installed. A download of a different model is cancelled.
-    pub fn activate(&self, app: &AppHandle, model: ModelId) {
-        let mut inner = self.lock();
-        inner.active = model;
-        inner.generation += 1;
-        inner.transcriber = None;
-        inner.install_queued = false;
-
-        if let Some(job) = &inner.install {
-            let resumed = job.model == model;
-            // Coming back to a model whose download was just cancelled lets it
-            // carry on if it has not stopped yet; if it has, it reports
-            // `Cancelled` and the user can start it again.
-            job.cancel.store(!resumed, Ordering::Relaxed);
-            if resumed {
-                // The install reports its progress and loads the model when done.
-                let progress = job.progress;
-                set_status(app, &mut inner, EngineStatus::Installing { progress });
-                return;
+    /// Loads the model in the background. If it still has to be downloaded,
+    /// opens the settings window, where the user can start that.
+    pub fn load(&self, app: &AppHandle) -> Result<(), AppError> {
+        self.start_job(app, |engine, app, _| {
+            engine.load_now(app);
+            if matches!(engine.status(), EngineStatus::NotInstalled { .. }) {
+                windows::settings::open_soon(app);
             }
-        }
-        if self.store.is_installed(model) {
-            self.start_loading(app, &mut inner);
-        } else {
-            set_status(app, &mut inner, EngineStatus::NotInstalled);
-        }
+        })
     }
 
-    /// Downloads and installs the active model, then loads it.
-    pub fn install_active(&self, app: &AppHandle) -> Result<(), AppError> {
-        let mut inner = self.lock();
-        match &inner.install {
-            Some(job) if job.model == inner.active => Err(AppError::InstallInProgress),
-            Some(_) => {
-                // Only one download runs at a time; the other one was cancelled
-                // when the user switched models and is about to stop.
-                inner.install_queued = true;
-                let progress = initial_progress(inner.active);
-                set_status(app, &mut inner, EngineStatus::Installing { progress });
-                Ok(())
-            }
-            None => {
-                self.start_install(app, &mut inner);
-                Ok(())
-            }
-        }
-    }
-
-    fn start_install(&self, app: &AppHandle, inner: &mut Inner) {
-        let model = inner.active;
-        let cancel = Arc::new(AtomicBool::new(false));
-        let progress = initial_progress(model);
-        inner.install = Some(InstallJob {
-            model,
-            cancel: Arc::clone(&cancel),
-            progress,
-        });
-        set_status(app, inner, EngineStatus::Installing { progress });
-
-        let app = app.clone();
-        spawn_blocking(move || {
-            let engine = engine_of(&app);
-            let result = engine.store.install(model, &cancel, |progress| {
-                engine.report_install_progress(&app, model, progress);
-            });
-            engine.finish_install(&app, model, result);
-        });
-    }
-
-    /// Stops the download of the active model, or drops it from the queue.
-    pub fn cancel_install(&self, app: &AppHandle) {
-        let mut inner = self.lock();
-        if inner.install_queued {
-            inner.install_queued = false;
-            set_status(app, &mut inner, EngineStatus::NotInstalled);
-        } else if let Some(job) = &inner.install {
-            job.cancel.store(true, Ordering::Relaxed);
-        }
-    }
-
-    /// Deletes a model that is not in use.
-    pub fn remove(&self, model: ModelId) -> Result<(), AppError> {
-        // The lock is held while deleting, so the model cannot be switched to
-        // and start loading from files that are going away.
-        let inner = self.lock();
-        if inner.active == model || inner.install.as_ref().is_some_and(|job| job.model == model) {
-            return Err(AppError::ModelInUse);
-        }
-        Ok(self.store.remove(model)?)
-    }
-
-    fn start_loading(&self, app: &AppHandle, inner: &mut Inner) {
-        set_status(app, inner, EngineStatus::Loading);
-        let generation = inner.generation;
-        let model = inner.active;
-        let Some(files) = self.store.installed_files(model) else {
-            set_status(app, inner, EngineStatus::NotInstalled);
-            return;
-        };
-
-        let app = app.clone();
-        spawn_blocking(move || {
-            let loaded = Transcriber::load(&files);
-            let engine = engine_of(&app);
-            let mut inner = engine.lock();
-            if inner.generation != generation {
-                return;
-            }
-            match loaded {
-                Ok(transcriber) => {
-                    log::info!("speech model {model:?} loaded");
-                    inner.transcriber = Some(Arc::new(transcriber));
-                    set_status(&app, &mut inner, EngineStatus::Ready);
-                }
+    /// Downloads and installs the model in the background, then loads it.
+    pub fn install(&self, app: &AppHandle) -> Result<(), AppError> {
+        self.start_job(app, |engine, app, cancel| {
+            match engine.install_now(app, cancel) {
+                Ok(()) => engine.load_now(app),
                 Err(error) => {
-                    log::error!("could not load speech model {model:?}: {error}");
+                    log::error!("could not install the speech model: {error}");
                     let message = error.to_string();
-                    set_status(&app, &mut inner, EngineStatus::Failed { message });
+                    engine.set_status(app, EngineStatus::InstallFailed { message });
                 }
             }
-        });
+        })
     }
 
-    fn report_install_progress(&self, app: &AppHandle, model: ModelId, progress: InstallProgress) {
-        let mut inner = self.lock();
-        if let Some(job) = &mut inner.install {
-            job.progress = progress;
-        }
-        if inner.active == model {
-            set_status(app, &mut inner, EngineStatus::Installing { progress });
+    /// Stops the download under way.
+    pub fn cancel_install(&self) {
+        if let Some(cancel) = &self.lock().job {
+            cancel.store(true, Ordering::Relaxed);
         }
     }
 
-    fn finish_install(
+    fn start_job(
         &self,
         app: &AppHandle,
-        model: ModelId,
-        result: parrot_core::Result<ModelFiles>,
-    ) {
+        job: impl FnOnce(&Self, &AppHandle, &AtomicBool) + Send + 'static,
+    ) -> Result<(), AppError> {
         let mut inner = self.lock();
-        inner.install = None;
-        let is_active = inner.active == model;
-
-        match result {
-            Ok(_) => {
-                log::info!("speech model {model:?} installed");
-                if is_active {
-                    self.start_loading(app, &mut inner);
-                }
-            }
-            Err(parrot_core::Error::Cancelled) => {
-                log::info!("installation of {model:?} cancelled");
-                if is_active {
-                    set_status(app, &mut inner, EngineStatus::NotInstalled);
-                }
-            }
-            Err(error) => {
-                log::error!("could not install {model:?}: {error}");
-                if is_active {
-                    let message = error.to_string();
-                    set_status(app, &mut inner, EngineStatus::Failed { message });
-                }
-            }
+        if inner.job.is_some() {
+            return Err(AppError::ModelBusy);
         }
+        let cancel = Arc::new(AtomicBool::new(false));
+        inner.job = Some(Arc::clone(&cancel));
 
-        if std::mem::take(&mut inner.install_queued) {
-            self.start_install(app, &mut inner);
+        let app = app.clone();
+        spawn_blocking(move || {
+            let engine = app.state::<Self>();
+            job(&engine, &app, &cancel);
+            engine.lock().job = None;
+        });
+        Ok(())
+    }
+
+    fn load_now(&self, app: &AppHandle) {
+        self.set_status(app, EngineStatus::Loading);
+        if let Err(error) = self.try_load(app) {
+            log::error!("could not load the speech model: {error}");
+            self.set_status(app, EngineStatus::LoadFailed);
+        }
+    }
+
+    fn try_load(&self, app: &AppHandle) -> parrot_core::Result<()> {
+        let (id, processor) = pick_model()?;
+        let model = describe(id, &processor);
+        let Some(files) = self.store.installed_files(id) else {
+            self.set_status(app, EngineStatus::NotInstalled { model });
+            return Ok(());
+        };
+        let transcriber = Transcriber::load(&files, &processor)?;
+        log::info!("{} loaded into {}", model.name, model.processor);
+        self.lock().transcriber = Some(Arc::new(transcriber));
+        self.set_status(app, EngineStatus::Ready { model });
+        Ok(())
+    }
+
+    fn install_now(&self, app: &AppHandle, cancel: &AtomicBool) -> parrot_core::Result<()> {
+        let (id, _) = pick_model()?;
+        let progress = DownloadProgress {
+            downloaded: 0,
+            total: id.spec().download_size(),
+        };
+        self.set_status(app, EngineStatus::Installing { progress });
+
+        let installed = self.store.install(id, cancel, |progress| {
+            self.set_status(app, EngineStatus::Installing { progress });
+        });
+        match installed {
+            Ok(_) => log::info!("{} installed", id.spec().name),
+            // Loading finds the model missing, which is what the user should
+            // see again.
+            Err(Error::Cancelled) => log::info!("download of {} cancelled", id.spec().name),
+            Err(error) => return Err(error),
+        }
+        Ok(())
+    }
+
+    fn set_status(&self, app: &AppHandle, status: EngineStatus) {
+        let mut inner = self.lock();
+        if inner.status != status {
+            inner.status = status;
+            events::engine_status(app, &inner.status);
         }
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
-        // Every critical section leaves `Inner` consistent before any call
-        // that could panic, so a poisoned lock still holds valid state.
+        // `Inner` is updated with plain assignments, so it stays consistent
+        // even if a holder of the lock panicked.
         self.inner.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-/// Progress shown the moment a download of `model` is asked for.
-fn initial_progress(model: ModelId) -> InstallProgress {
-    InstallProgress::Downloading {
-        downloaded: 0,
-        total: model.spec().archive_size,
-    }
+/// Looks at what this computer has to offer and picks the model for it.
+fn pick_model() -> parrot_core::Result<(ModelId, Processor)> {
+    let processor = Processor::best()?;
+    Ok((ModelId::best_for(&processor), processor))
 }
 
-fn set_status(app: &AppHandle, inner: &mut Inner, status: EngineStatus) {
-    if inner.status != status {
-        inner.status = status;
-        events::engine_status(app, &inner.status);
+fn describe(id: ModelId, processor: &Processor) -> ModelInfo {
+    let spec = id.spec();
+    ModelInfo {
+        name: spec.name,
+        download_bytes: spec.download_size(),
+        processor: processor.description().to_owned(),
     }
-}
-
-fn engine_of(app: &AppHandle) -> State<'_, Engine> {
-    app.state::<Engine>()
 }

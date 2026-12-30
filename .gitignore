@@ -4,6 +4,9 @@ node_modules/
 # Build output
 dist/
 target/
+engine-libs/
+# A folder `pnpm clean:all` is in the middle of deleting
+*.deleting/
 
 # Editors and OS
 .DS_Store

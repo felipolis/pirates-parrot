@@ -27,7 +27,7 @@ export function downloadGuide(installers: readonly Installer[], links: GuideLink
     ...(links.site
       ? [`Not sure which one you need? [The website](${links.site}) picks it for you.`]
       : []),
-    'The speech model (about 475 MB) is downloaded by the app on first launch.',
+    'The speech model (529 MB, or 2.35 GB with a capable graphics card) is downloaded by the app on first launch.',
     'You do not need the other files: they are for automatic updates and the source code.',
   ];
   return [

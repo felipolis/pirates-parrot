@@ -178,7 +178,7 @@ fn open_session(app: &AppHandle) -> Result<Dictation, AppError> {
 
     let app = app.clone();
     let session = Dictation::start(&transcriber, &options, move |event| match event {
-        DictationEvent::Transcript(text) => events::transcript(&app, &text),
+        DictationEvent::Transcript(transcript) => events::transcript(&app, &transcript),
         DictationEvent::Level(level) => events::level(&app, level),
         DictationEvent::DeviceLost(reason) => {
             log::warn!("microphone lost during dictation: {reason}");

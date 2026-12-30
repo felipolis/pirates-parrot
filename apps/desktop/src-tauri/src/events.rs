@@ -1,6 +1,7 @@
 //! Events pushed from the backend to every window. Names and payloads are
 //! mirrored in `src/lib/api/events.ts`.
 
+use parrot_core::LiveTranscript;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
@@ -50,8 +51,8 @@ pub fn dictation_phase(app: &AppHandle, phase: DictationPhase) {
     emit(app, DICTATION_PHASE, phase);
 }
 
-pub fn transcript(app: &AppHandle, text: &str) {
-    emit(app, TRANSCRIPT, text);
+pub fn transcript(app: &AppHandle, transcript: &LiveTranscript) {
+    emit(app, TRANSCRIPT, transcript);
 }
 
 pub fn level(app: &AppHandle, level: f32) {

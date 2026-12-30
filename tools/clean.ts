@@ -1,7 +1,7 @@
 /**
  * Frees the disk of everything working on Pirate's Parrot generates or downloads: builds,
- * installed dependencies, the speech models, the app's cache and logs, and Tauri's cache, which
- * other projects share and fill again when they need it.
+ * installed dependencies, the speech models, the app's cache and logs, and the caches of Tauri and
+ * of the speech engine, which other projects share and fill again when they need them.
  *
  *   pnpm clean:all
  *
@@ -20,7 +20,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TAURI = join(ROOT, 'apps', 'desktop', 'src-tauri');
 
 /** Folders that are generated wherever in the repository they appear. */
-const GENERATED = new Set(['node_modules', 'target', 'dist', '.astro', '.wrangler']);
+const GENERATED = new Set(['node_modules', 'target', 'engine-libs', 'dist', '.astro', '.wrangler']);
 
 const BYTES_PER_GB = 1024 ** 3;
 
@@ -34,7 +34,7 @@ function generatedIn(folder: string): string[] {
 }
 
 /**
- * What the app and Tauri keep outside the repository, where Tauri's path API puts it. The app's
+ * What the app and its build tools keep outside the repository. Tauri's path API says where. The app's
  * folder is shared by the development version and an installed one.
  */
 function userFolders(): string[] {
@@ -45,7 +45,9 @@ function userFolders(): string[] {
   switch (process.platform) {
     case 'win32': {
       const local = process.env.LOCALAPPDATA ?? join(home, 'AppData', 'Local');
-      return [join(local, identifier), join(local, 'tauri')];
+      // The speech engine builds in `tcs`, through short links that keep its paths within the
+      // length Windows accepts.
+      return [join(local, identifier), join(local, 'tauri'), join(local, 'tcs')];
     }
     case 'darwin': {
       const library = join(home, 'Library');

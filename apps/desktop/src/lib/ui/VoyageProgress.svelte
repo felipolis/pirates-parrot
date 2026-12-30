@@ -1,11 +1,11 @@
 <!--
   Progress drawn as a voyage on a treasure map: a ship sails along a dotted
-  route towards the X. With no fraction, it bobs at the X (indeterminate).
+  route towards the X.
 -->
 <script lang="ts">
   interface Props {
-    /** Progress in 0..1, or `null` when the remaining time is unknown. */
-    fraction: number | null;
+    /** Progress in 0..1. */
+    fraction: number;
     label: string;
   }
 
@@ -17,23 +17,22 @@
 
   const ship = $derived.by(() => {
     if (!route) return { x: 16, y: 46 };
-    const point = route.getPointAtLength(route.getTotalLength() * (fraction ?? 1));
+    const point = route.getPointAtLength(route.getTotalLength() * fraction);
     return { x: point.x, y: point.y };
   });
 </script>
 
 <svg
   class="voyage"
-  class:arrived={fraction === null}
   viewBox="0 0 320 64"
   role="progressbar"
   aria-label={label}
   aria-valuemin={0}
   aria-valuemax={100}
-  aria-valuenow={fraction === null ? undefined : Math.round(fraction * 100)}
+  aria-valuenow={Math.round(fraction * 100)}
 >
   <path class="route" d={ROUTE} pathLength="1" bind:this={route} />
-  <path class="sailed" d={ROUTE} pathLength="1" stroke-dasharray="{fraction ?? 1} 1" />
+  <path class="sailed" d={ROUTE} pathLength="1" stroke-dasharray="{fraction} 1" />
   <circle class="port" cx="16" cy="46" r="4" />
   <path class="treasure" d="M294 26l12 12M306 26l-12 12" />
 
@@ -137,10 +136,6 @@
 
   .hull-motion {
     animation: sway 2.2s ease-in-out infinite;
-  }
-
-  .arrived .hull-motion {
-    animation-duration: 1.1s;
   }
 
   @keyframes sway {

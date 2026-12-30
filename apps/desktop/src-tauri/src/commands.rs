@@ -1,12 +1,12 @@
 //! Commands the frontend can invoke. Their TypeScript counterparts live in
 //! `src/lib/api/commands.ts`.
 
-use parrot_core::{InputDevice, Language, ModelId};
+use parrot_core::{InputDevice, Language};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, Window};
 
 use crate::dictation::{DictationController, DictationPhase, Request};
-use crate::engine::{Engine, EngineStatus, ModelInfo};
+use crate::engine::{Engine, EngineStatus};
 use crate::error::AppError;
 use crate::events;
 use crate::menu;
@@ -47,11 +47,6 @@ pub async fn get_snapshot(app: AppHandle) -> Snapshot {
         update: app.state::<UpdateState>().available(),
         version: app.package_info().version.to_string(),
     }
-}
-
-#[tauri::command]
-pub fn list_models(engine: State<'_, Engine>) -> Vec<ModelInfo> {
-    engine.models()
 }
 
 #[tauri::command]
@@ -96,9 +91,6 @@ pub fn update_settings(app: AppHandle, settings: Settings) -> Result<Settings, A
         return Err(error);
     }
 
-    if settings.model != previous.model {
-        app.state::<Engine>().activate(&app, settings.model);
-    }
     events::settings_changed(&app, &settings);
     Ok(settings)
 }
@@ -121,12 +113,18 @@ pub fn cancel_dictation(dictation: State<'_, DictationController>) {
 
 #[tauri::command]
 pub fn install_model(app: AppHandle, engine: State<'_, Engine>) -> Result<(), AppError> {
-    engine.install_active(&app)
+    engine.install(&app)
 }
 
 #[tauri::command]
-pub fn cancel_model_install(app: AppHandle, engine: State<'_, Engine>) {
-    engine.cancel_install(&app);
+pub fn cancel_model_install(engine: State<'_, Engine>) {
+    engine.cancel_install();
+}
+
+/// Tries again to load a model that failed to.
+#[tauri::command]
+pub fn load_model(app: AppHandle, engine: State<'_, Engine>) -> Result<(), AppError> {
+    engine.load(&app)
 }
 
 #[tauri::command]
@@ -146,13 +144,6 @@ pub fn resume_shortcut(app: AppHandle) {
 // The commands below are async so they run off the main thread: they touch
 // windows, and creating one from the main thread deadlocks on Windows. Slow
 // work inside them goes to a blocking thread.
-
-/// Deleting a model frees hundreds of megabytes, so it runs on a blocking
-/// thread.
-#[tauri::command]
-pub async fn remove_model(app: AppHandle, model: ModelId) -> Result<(), AppError> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<Engine>().remove(model)).await?
-}
 
 #[tauri::command]
 pub async fn set_widget_expanded(

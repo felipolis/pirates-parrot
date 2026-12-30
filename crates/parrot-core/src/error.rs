@@ -1,7 +1,5 @@
 //! Errors of the speech engine.
 
-use std::path::PathBuf;
-
 /// Result type used throughout `parrot-core`.
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
@@ -21,23 +19,29 @@ pub enum Error {
     #[error("the microphone uses an unsupported sample format ({0})")]
     UnsupportedSampleFormat(String),
 
-    #[error("could not load the speech model from {}", .0.display())]
-    ModelLoad(PathBuf),
+    #[error("could not convert the microphone's audio: {0}")]
+    Resampling(String),
 
-    #[error("the path {} is not valid UTF-8", .0.display())]
-    NonUtf8Path(PathBuf),
+    #[error("nothing in this computer can run the speech model")]
+    NoProcessor,
+
+    #[error("the speech engine failed: {0}")]
+    Engine(#[from] transcribe_cpp::Error),
+
+    #[error("the recognition was interrupted")]
+    Interrupted,
 
     #[error("download failed: {0}")]
     Http(Box<ureq::Error>),
+
+    #[error("the server cannot resume an interrupted download")]
+    CannotResume,
 
     #[error("the download has the wrong size: expected {expected} bytes, received {received}")]
     WrongDownloadSize { expected: u64, received: u64 },
 
     #[error("the downloaded file is corrupted (checksum mismatch)")]
     ChecksumMismatch,
-
-    #[error("the model archive does not contain {0}")]
-    IncompleteArchive(&'static str),
 
     #[error("the operation was cancelled")]
     Cancelled,

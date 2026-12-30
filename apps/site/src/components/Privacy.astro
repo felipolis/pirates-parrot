@@ -10,7 +10,11 @@ import {
 import Icon from '@pirates-parrot/ui/Icon.svelte';
 
 const FACTS: { term: string; detail: string; icon: IconDefinition }[] = [
-  { term: 'Runs on', detail: 'Your processor. No graphics card needed.', icon: faMicrochip },
+  {
+    term: 'Runs on',
+    detail: 'Your graphics card if it’s a good one, or just your processor.',
+    icon: faMicrochip,
+  },
   {
     term: 'Speaks',
     detail: 'English, Portuguese, Spanish, French, German, Japanese and more, detected on its own.',
@@ -37,9 +41,9 @@ const FACTS: { term: string; detail: string; icon: IconDefinition }[] = [
           Your voice never leaves your computer.
         </h2>
         <p class="intro">
-          Speech recognition runs on your own machine with NVIDIA’s Nemotron 3.5 ASR Streaming
-          model. There’s no account, no cloud service and nothing to subscribe to. After a one-time
-          475 MB model download, it even works offline.
+          Speech recognition runs on your own machine with the open model Cohere Transcribe 2.
+          There’s no account, no cloud service and nothing to subscribe to. After a one-time model
+          download, it even works offline.
         </p>
       </div>
     </div>

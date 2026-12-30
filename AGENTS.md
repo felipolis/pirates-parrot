@@ -113,9 +113,14 @@ guessing.
   thread, including inside async commands.
 - Unit tests live next to the code in a `#[cfg(test)] mod tests`. Add tests for logic that can
   be tested without hardware (layout math, parsing, state transitions).
-- The recognizer's settings in `transcriber.rs` (one continuous stream per dictation, the blank
-  penalty, the padding) were measured against real recordings; their comments say why. Change
+- The recognizer's settings in `speech.rs` and `transcriber.rs` (the padding, the pauses, how
+  often to listen again) were measured against real recordings; their comments say why. Change
   them only with a new measurement, made with the `transcribe_wav` example.
+- `repetition.rs` only removes a phrase that cannot have been repeated on purpose. A new word in
+  its lists needs a test with a sentence that repeats it for real and stays as it was.
+- The speech engine's libraries ship next to the app on Windows and Linux: `build.rs` collects
+  them in `engine-libs/`, and `tauri.windows.conf.json` and `tauri.linux.conf.json` put them in
+  the installers.
 - Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/) for naming and
   public APIs.
 

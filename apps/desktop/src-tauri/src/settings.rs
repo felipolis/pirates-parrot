@@ -1,6 +1,6 @@
 //! User preferences and the file they are saved in.
 
-use parrot_core::{Language, ModelId};
+use parrot_core::Language;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::persistence::JsonFile;
@@ -22,8 +22,6 @@ pub struct Settings {
     pub shortcut_mode: ShortcutMode,
     #[serde(deserialize_with = "or_default")]
     pub language: Language,
-    #[serde(deserialize_with = "or_default")]
-    pub model: ModelId,
     /// Microphone identifier, or `None` for the system default.
     pub microphone: Option<String>,
     #[serde(deserialize_with = "or_default")]
@@ -35,7 +33,7 @@ pub struct Settings {
 }
 
 /// Reads one choice, or falls back to the type's default when the saved value
-/// is not one this version knows, such as a model a newer version added. Only
+/// is not one this version knows, such as a language a newer version added. Only
 /// for types whose default is also the setting's default.
 fn or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
@@ -55,7 +53,6 @@ impl Default for Settings {
             shortcut: "CommandOrControl+Shift+Space".to_owned(),
             shortcut_mode: ShortcutMode::default(),
             language: Language::default(),
-            model: ModelId::default(),
             microphone: None,
             output: OutputMode::default(),
             parrot: "captain-scarlet".to_owned(),
@@ -102,11 +99,11 @@ mod tests {
     #[test]
     fn an_unknown_value_resets_only_its_own_field() {
         let settings: Settings = serde_json::from_str(
-            r#"{ "model": "whisper-giant", "shortcutMode": "hold", "parrot": "blue-jack" }"#,
+            r#"{ "language": "tlh", "shortcutMode": "hold", "parrot": "blue-jack" }"#,
         )
         .unwrap();
 
-        assert_eq!(settings.model, ModelId::default());
+        assert_eq!(settings.language, Language::default());
         assert_eq!(settings.shortcut_mode, ShortcutMode::Hold);
         assert_eq!(settings.parrot, "blue-jack");
     }
@@ -114,7 +111,7 @@ mod tests {
     #[test]
     fn round_trips_through_json() {
         let settings = Settings {
-            language: Language::PortugueseBrazil,
+            language: Language::Portuguese,
             microphone: Some("wasapi:{0.0.1}".to_owned()),
             output: OutputMode::Copy,
             ..Settings::default()
@@ -122,7 +119,7 @@ mod tests {
 
         let json = serde_json::to_string(&settings).unwrap();
 
-        assert!(json.contains(r#""language":"pt-BR""#));
+        assert!(json.contains(r#""language":"pt""#));
         assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
     }
 }

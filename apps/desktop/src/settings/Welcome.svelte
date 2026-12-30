@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { EngineStatus, ModelId, ModelInfo } from '../lib/api/types';
+  import type { EngineStatus } from '../lib/api/types';
   import { onEvent } from '../lib/api/events';
   import Button from '../lib/ui/Button.svelte';
   import Keycaps from '../lib/ui/Keycaps.svelte';
@@ -13,26 +13,13 @@
 
   interface Props {
     engine: EngineStatus;
-    models: ModelInfo[];
-    activeModel: ModelId;
     shortcut: string;
-    onSelectModel: (model: ModelId) => void;
-    onModelRemoved: () => void;
     onError: (error: unknown) => void;
     /** Leaves the guide for the settings. */
     onDone: () => void;
   }
 
-  let {
-    engine,
-    models,
-    activeModel,
-    shortcut,
-    onSelectModel,
-    onModelRemoved,
-    onError,
-    onDone,
-  }: Props = $props();
+  let { engine, shortcut, onError, onDone }: Props = $props();
 
   /** What the first dictation produced, once there was one. */
   let firstWords = $state<string | null>(null);
@@ -65,14 +52,7 @@
   </ol>
 
   {#if !ready}
-    <ModelSection
-      {engine}
-      {models}
-      {activeModel}
-      {shortcut}
-      onSelect={onSelectModel}
-      onRemoved={onModelRemoved}
-    />
+    <ModelSection {engine} {shortcut} />
   {:else if firstWords === null}
     <div class="try">
       <p class="lead">Your parrot is listening for you.</p>

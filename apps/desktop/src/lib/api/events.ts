@@ -6,13 +6,14 @@ import type {
   DictationPhase,
   DictationResult,
   EngineStatus,
+  LiveTranscript,
   Settings,
 } from './types';
 
 interface EventPayloads {
   'engine-status': EngineStatus;
   'dictation-phase': DictationPhase;
-  transcript: string;
+  transcript: LiveTranscript;
   level: number;
   'dictation-result': DictationResult;
   'settings-changed': Settings;

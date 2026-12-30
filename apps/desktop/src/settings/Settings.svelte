@@ -6,12 +6,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { AppState } from '../lib/app-state.svelte';
-  import { listLanguages, listMicrophones, listModels, updateSettings } from '../lib/api/commands';
+  import { listLanguages, listMicrophones, updateSettings } from '../lib/api/commands';
   import { errorMessage } from '../lib/api/errors';
   import type {
     InputDevice,
     LanguageOption,
-    ModelInfo,
     OutputMode,
     Settings,
     ShortcutMode,
@@ -83,7 +82,6 @@
   ];
 
   const app = new AppState();
-  let models = $state<ModelInfo[]>([]);
   let languages = $state<LanguageOption[]>([]);
   /** Connected microphones, or `null` until they have been listed once. */
   let microphones = $state<InputDevice[] | null>(null);
@@ -103,7 +101,6 @@
       : null,
   );
   const status = $derived(engineSummary());
-  const engineState = $derived(app.engine.state);
 
   onMount(() => {
     const connection = app.connect().then(
@@ -128,23 +125,8 @@
     };
   });
 
-  // Which models are downloaded changes with the engine status. Depending on
-  // the state alone skips the many progress updates of a download.
-  $effect(() => {
-    void engineState;
-    void refreshModels();
-  });
-
   function showError(error: unknown) {
     pageError = errorMessage(error);
-  }
-
-  async function refreshModels() {
-    try {
-      models = await listModels();
-    } catch (error) {
-      showError(error);
-    }
   }
 
   async function refreshMicrophones() {
@@ -202,7 +184,8 @@
         return { label: 'Waking up', tone: 'pending' };
       case 'notInstalled':
         return { label: 'Needs its ears', tone: 'pending' };
-      case 'failed':
+      case 'installFailed':
+      case 'loadFailed':
         return { label: 'Man overboard', tone: 'bad' };
     }
   }
@@ -227,11 +210,7 @@
       <div class="sheet parchment">
         <Welcome
           engine={app.engine}
-          {models}
-          activeModel={settings.model}
           shortcut={settings.shortcut}
-          onSelectModel={(model) => void save({ model })}
-          onModelRemoved={() => void refreshModels()}
           onError={showError}
           onDone={() => (welcoming = false)}
         />
@@ -245,14 +224,7 @@
               title="Speech model"
               description="The parrot's ears. Runs on this computer, nothing you say ever leaves it."
             >
-              <ModelSection
-                engine={app.engine}
-                {models}
-                activeModel={settings.model}
-                shortcut={settings.shortcut}
-                onSelect={(model) => void save({ model })}
-                onRemoved={() => void refreshModels()}
-              />
+              <ModelSection engine={app.engine} shortcut={settings.shortcut} />
             </Section>
           {:else if tab === 'listening'}
             <Section title="Language" description="The tongue you speak to your parrot.">
@@ -271,7 +243,7 @@
                     <option value={language.code}>{language.name}</option>
                   {/each}
                 </select>
-                <small>Automatic detection gives the best punctuation.</small>
+                <small>Automatic detection works it out every time you talk.</small>
               </label>
             </Section>
             <Section title="Microphone" description="The ear your parrot listens with.">
@@ -360,8 +332,8 @@
       <path d="M4 20l16-3.5L36 20l-16 3.5z" />
     </svg>
     <p>
-      Speech recognition by NVIDIA Nemotron 3.5 ASR Streaming,<br />
-      running on your own ship with sherpa-onnx.
+      Speech recognition by Cohere Transcribe 2,<br />
+      running on your own ship with transcribe.cpp.
     </p>
   </footer>
 </main>

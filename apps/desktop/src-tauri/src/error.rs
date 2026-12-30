@@ -12,11 +12,8 @@ pub enum AppError {
     #[error("the speech model is not ready yet")]
     ModelNotReady,
 
-    #[error("a model download is already in progress")]
-    InstallInProgress,
-
-    #[error("a model that is selected or downloading cannot be removed")]
-    ModelInUse,
+    #[error("the speech model is already being prepared")]
+    ModelBusy,
 
     #[error("\"{0}\" is not a valid shortcut")]
     InvalidShortcut(String),

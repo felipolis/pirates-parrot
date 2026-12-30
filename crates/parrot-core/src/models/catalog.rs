@@ -1,110 +1,124 @@
 //! The speech models the app can download, with where to get them and how
 //! to verify them.
 
-use serde::{Deserialize, Serialize};
+use crate::processor::Processor;
 
 /// Identifies one of the speech models Pirate's Parrot can run.
 ///
-/// All entries are the same multilingual NVIDIA Nemotron 3.5 ASR Streaming
-/// model exported with different chunk sizes: smaller chunks show words
-/// sooner, larger chunks are slightly more accurate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+/// Both are Cohere Transcribe 2, in two sizes. The user never has to choose:
+/// the computer decides which one keeps up with live speech.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModelId {
-    NemotronFast,
-    #[default]
-    NemotronBalanced,
-    NemotronAccurate,
+    /// 2 billion parameters, for graphics cards.
+    CohereTranscribe2,
+    /// 450 million parameters, for everything else.
+    CohereTranscribe2Nano,
 }
 
 /// Static description of a downloadable model.
 #[derive(Debug)]
 pub struct ModelSpec {
-    pub id: ModelId,
-    /// Short name shown in the settings.
+    /// Name shown to the user.
     pub name: &'static str,
-    /// One line on what the model is good for, shown under its name.
-    pub description: &'static str,
-    /// Audio processed per decoding step, which bounds how fast words appear.
-    pub chunk_ms: u32,
-    /// Where the model's `.tar.bz2` archive is downloaded from.
-    pub archive_url: &'static str,
-    /// Lowercase hex SHA-256 of the archive, as published by the release.
-    pub archive_sha256: &'static str,
-    /// Exact size of the archive in bytes.
-    pub archive_size: u64,
+    /// Folder the model is installed in. It names the exact files, so a future
+    /// release never passes for this one.
+    pub(crate) folder: &'static str,
+    /// Turns speech into text.
+    pub(crate) speech: ModelFile,
+    /// Tells speech from silence.
+    pub(crate) detector: ModelFile,
 }
 
-/// URL of the sherpa-onnx export of Nemotron 3.5 for a given chunk size.
-macro_rules! nemotron_archive_url {
-    ($chunk:literal) => {
+/// A file to download, pinned to one exact version.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ModelFile {
+    pub(crate) url: &'static str,
+    /// Exact size in bytes.
+    pub(crate) size: u64,
+    /// Lowercase hex SHA-256.
+    pub(crate) sha256: &'static str,
+}
+
+/// The conversions to GGUF made by the authors of transcribe.cpp, at a fixed
+/// revision of each repository.
+macro_rules! gguf_url {
+    ($repository:literal, $revision:literal, $file:literal) => {
         concat!(
-            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/",
-            "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-",
-            $chunk,
-            "-int8-2026-06-11.tar.bz2"
+            "https://huggingface.co/handy-computer/",
+            $repository,
+            "/resolve/",
+            $revision,
+            "/",
+            $file
         )
     };
 }
 
-static NEMOTRON_FAST: ModelSpec = ModelSpec {
-    id: ModelId::NemotronFast,
-    name: "Fast",
-    description: "Words appear almost instantly. Slightly less accurate.",
-    chunk_ms: 160,
-    archive_url: nemotron_archive_url!("160ms"),
-    archive_sha256: "a81909a1780d84cff16d73c15e13e67d9d81d8839faf14870d507d8499f7a61a",
-    archive_size: 475_273_363,
+const SILERO_VAD: ModelFile = ModelFile {
+    url: gguf_url!(
+        "silero-vad-v6.2-gguf",
+        "a9b2d61c20ae4ddf3644edb34969e8185a485448",
+        "silero-vad-v6.2-F32.gguf"
+    ),
+    size: 1_241_056,
+    sha256: "0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6",
 };
 
-static NEMOTRON_BALANCED: ModelSpec = ModelSpec {
-    id: ModelId::NemotronBalanced,
-    name: "Balanced",
-    description: "Recommended. Responsive and accurate.",
-    chunk_ms: 560,
-    archive_url: nemotron_archive_url!("560ms"),
-    archive_sha256: "c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a",
-    archive_size: 475_271_763,
+static COHERE_TRANSCRIBE_2: ModelSpec = ModelSpec {
+    name: "Cohere Transcribe 2",
+    folder: "cohere-transcribe-2.0-q8",
+    speech: ModelFile {
+        url: gguf_url!(
+            "cohere-transcribe-2.0-gguf",
+            "c5ee570b152bafdede71a08da15a10526d889209",
+            "cohere-transcribe-2.0-Q8_0.gguf"
+        ),
+        size: 2_352_361_856,
+        sha256: "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca",
+    },
+    detector: SILERO_VAD,
 };
 
-static NEMOTRON_ACCURATE: ModelSpec = ModelSpec {
-    id: ModelId::NemotronAccurate,
-    name: "Accurate",
-    description: "Highest accuracy. Words appear about a second later.",
-    chunk_ms: 1120,
-    archive_url: nemotron_archive_url!("1120ms"),
-    archive_sha256: "adbdd5e9fef87300c37cebfcfc4f1ebe56845c860c8a760af0a1dd65ce9beed3",
-    archive_size: 475_276_334,
+static COHERE_TRANSCRIBE_2_NANO: ModelSpec = ModelSpec {
+    name: "Cohere Transcribe 2 Nano",
+    folder: "cohere-transcribe-2.0-nano-q8",
+    speech: ModelFile {
+        url: gguf_url!(
+            "cohere-transcribe-2.0-nano-gguf",
+            "e964315c3683c5c767418452ccce0819f455ac11",
+            "cohere-transcribe-2.0-nano-Q8_0.gguf"
+        ),
+        size: 527_797_280,
+        sha256: "2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89",
+    },
+    detector: SILERO_VAD,
 };
 
 impl ModelId {
-    /// Every model, from lowest latency to highest accuracy.
-    pub const ALL: &[Self] = &[
-        Self::NemotronFast,
-        Self::NemotronBalanced,
-        Self::NemotronAccurate,
-    ];
+    pub(crate) const ALL: &[Self] = &[Self::CohereTranscribe2, Self::CohereTranscribe2Nano];
+
+    /// The most accurate model that keeps up with live speech on `processor`.
+    pub fn best_for(processor: &Processor) -> Self {
+        if processor.runs_large_model() {
+            Self::CohereTranscribe2
+        } else {
+            Self::CohereTranscribe2Nano
+        }
+    }
 
     /// The model's description in the catalog.
     pub fn spec(self) -> &'static ModelSpec {
         match self {
-            Self::NemotronFast => &NEMOTRON_FAST,
-            Self::NemotronBalanced => &NEMOTRON_BALANCED,
-            Self::NemotronAccurate => &NEMOTRON_ACCURATE,
+            Self::CohereTranscribe2 => &COHERE_TRANSCRIBE_2,
+            Self::CohereTranscribe2Nano => &COHERE_TRANSCRIBE_2_NANO,
         }
     }
 }
 
 impl ModelSpec {
-    /// Name of the archive's top-level folder, which embeds the release date.
-    /// Installing under this name lets a future release coexist with the
-    /// current one instead of silently replacing it.
-    pub(crate) fn install_dir_name(&self) -> &'static str {
-        let file_name = self
-            .archive_url
-            .rsplit_once('/')
-            .map_or(self.archive_url, |(_, name)| name);
-        file_name.strip_suffix(".tar.bz2").unwrap_or(file_name)
+    /// Bytes to download to install the model.
+    pub fn download_size(&self) -> u64 {
+        self.speech.size + self.detector.size
     }
 }
 
@@ -113,30 +127,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_spec_matches_its_id() {
-        for &id in ModelId::ALL {
-            assert_eq!(id.spec().id, id);
-        }
+    fn every_model_has_its_own_folder() {
+        assert_ne!(COHERE_TRANSCRIBE_2.folder, COHERE_TRANSCRIBE_2_NANO.folder);
     }
 
     #[test]
-    fn install_dir_is_the_archive_stem() {
-        assert_eq!(
-            ModelId::NemotronBalanced.spec().install_dir_name(),
-            "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11"
-        );
-    }
-
-    #[test]
-    fn checksums_are_lowercase_sha256_hex() {
-        for &id in ModelId::ALL {
-            let checksum = id.spec().archive_sha256;
-            assert_eq!(checksum.len(), 64);
-            assert!(
-                checksum
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-            );
+    fn downloads_are_pinned() {
+        for id in ModelId::ALL {
+            for file in [id.spec().speech, id.spec().detector] {
+                assert!(!file.url.contains("/main/"));
+                assert_eq!(file.sha256.len(), 64);
+                assert!(
+                    file.sha256
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                );
+            }
         }
     }
 }

@@ -1,61 +1,50 @@
-//! The folder where speech models are installed: downloading, unpacking,
-//! finding and removing them.
+//! The folder where speech models are installed: downloading, finding and
+//! removing them.
 
 use std::fs::{self, File};
-use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
+use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 
-use bzip2::read::BzDecoder;
 use serde::Serialize;
 
-use super::catalog::{ModelId, ModelSpec};
-use super::download::{ExpectedFile, download_verified};
-use crate::error::{Error, Result};
+use super::catalog::ModelId;
+use super::download::download_verified;
+use crate::error::Result;
 
-const ENCODER: &str = "encoder.int8.onnx";
-const DECODER: &str = "decoder.int8.onnx";
-const JOINER: &str = "joiner.int8.onnx";
-const TOKENS: &str = "tokens.txt";
-const REQUIRED_FILES: [&str; 4] = [ENCODER, DECODER, JOINER, TOKENS];
+const SPEECH: &str = "speech.gguf";
+const DETECTOR: &str = "speech-detector.gguf";
 
-/// Prefix of the temporary files and folders an installation creates, so
-/// leftovers from an interrupted install can be recognised and removed.
+/// Prefix of the temporary folders an installation creates, so leftovers from
+/// an interrupted install can be told from installed models.
 const TEMP_PREFIX: &str = ".partial-";
 
 /// Paths of the files that make up an installed model.
 #[derive(Debug, Clone)]
 pub struct ModelFiles {
-    pub encoder: PathBuf,
-    pub decoder: PathBuf,
-    pub joiner: PathBuf,
-    pub tokens: PathBuf,
+    pub speech: PathBuf,
+    pub detector: PathBuf,
 }
 
 impl ModelFiles {
     /// Expected locations of the model files inside `dir`.
     pub fn in_dir(dir: &Path) -> Self {
         Self {
-            encoder: dir.join(ENCODER),
-            decoder: dir.join(DECODER),
-            joiner: dir.join(JOINER),
-            tokens: dir.join(TOKENS),
+            speech: dir.join(SPEECH),
+            detector: dir.join(DETECTOR),
         }
     }
 
     fn all_exist(&self) -> bool {
-        [&self.encoder, &self.decoder, &self.joiner, &self.tokens]
-            .iter()
-            .all(|path| path.is_file())
+        self.speech.is_file() && self.detector.is_file()
     }
 }
 
-/// Stage reached by a model installation.
+/// How much of a model has been downloaded, in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(tag = "stage", rename_all = "camelCase")]
-pub enum InstallProgress {
-    Downloading { downloaded: u64, total: u64 },
-    Extracting,
+pub struct DownloadProgress {
+    pub downloaded: u64,
+    pub total: u64,
 }
 
 /// Directory holding the installed speech models, one folder per model.
@@ -70,14 +59,10 @@ impl ModelStore {
         Self { root: root.into() }
     }
 
-    /// Deletes what no install will ever use again: leftovers of installs that
-    /// were killed midway, and models from older catalogs, which keep their
-    /// release date in the folder name. Call it while no install is running.
+    /// Deletes what will never be used again: leftovers of installs that were
+    /// killed midway, and models from older catalogs. Call it while no install
+    /// is running.
     pub fn tidy(&self) -> Result<()> {
-        let known: Vec<&str> = ModelId::ALL
-            .iter()
-            .map(|id| id.spec().install_dir_name())
-            .collect();
         let entries = match fs::read_dir(&self.root) {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
             entries => entries?,
@@ -85,7 +70,7 @@ impl ModelStore {
         for entry in entries {
             let entry = entry?;
             let name = entry.file_name();
-            if known.iter().any(|known| name == *known) {
+            if ModelId::ALL.iter().any(|id| name == id.spec().folder) {
                 continue;
             }
             let path = entry.path();
@@ -104,16 +89,11 @@ impl ModelStore {
 
     /// Files of `id` if the model is fully installed.
     pub fn installed_files(&self, id: ModelId) -> Option<ModelFiles> {
-        let files = ModelFiles::in_dir(&self.model_dir(id.spec()));
+        let files = ModelFiles::in_dir(&self.model_dir(id));
         files.all_exist().then_some(files)
     }
 
-    /// Whether every file of `id` is in place.
-    pub fn is_installed(&self, id: ModelId) -> bool {
-        self.installed_files(id).is_some()
-    }
-
-    /// Downloads, verifies and unpacks `id`.
+    /// Downloads and verifies `id`.
     ///
     /// The model only becomes visible once every file is in place, so an
     /// interrupted or cancelled install never leaves a half-installed model.
@@ -121,46 +101,47 @@ impl ModelStore {
         &self,
         id: ModelId,
         cancel: &AtomicBool,
-        mut on_progress: impl FnMut(InstallProgress),
+        mut on_progress: impl FnMut(DownloadProgress),
     ) -> Result<ModelFiles> {
-        let spec = id.spec();
         fs::create_dir_all(&self.root)?;
-        self.remove_leftovers()?;
-
-        let mut archive = tempfile::Builder::new()
-            .prefix(TEMP_PREFIX)
-            .suffix(".tar.bz2")
-            .tempfile_in(&self.root)?;
-        let expected = ExpectedFile {
-            url: spec.archive_url,
-            size: spec.archive_size,
-            sha256: spec.archive_sha256,
-        };
-        download_verified(&expected, archive.as_file(), cancel, |downloaded| {
-            on_progress(InstallProgress::Downloading {
-                downloaded,
-                total: spec.archive_size,
-            });
-        })?;
-
-        on_progress(InstallProgress::Extracting);
-        let archive_file = archive.as_file_mut();
-        archive_file.seek(SeekFrom::Start(0))?;
         let staging = tempfile::Builder::new()
             .prefix(TEMP_PREFIX)
             .tempdir_in(&self.root)?;
-        extract_model(&*archive_file, staging.path(), cancel)?;
 
-        // A copy already installed is set aside rather than deleted, so a
-        // failed rename can put it back.
-        let target = self.model_dir(spec);
+        let spec = id.spec();
+        let total = spec.download_size();
+        let files = ModelFiles::in_dir(staging.path());
+        let mut finished = 0;
+        // The small file goes first: if the server cannot be reached, it shows
+        // right away.
+        for (file, path) in [
+            (&spec.detector, &files.detector),
+            (&spec.speech, &files.speech),
+        ] {
+            download_verified(file, &File::create_new(path)?, cancel, |downloaded| {
+                on_progress(DownloadProgress {
+                    downloaded: finished + downloaded,
+                    total,
+                });
+            })?;
+            finished += file.size;
+        }
+
+        self.put_in_place(staging.path(), id)?;
+        Ok(ModelFiles::in_dir(&self.model_dir(id)))
+    }
+
+    /// Gives a finished download its final name. A copy already installed is
+    /// set aside rather than deleted, so a failed rename can put it back.
+    fn put_in_place(&self, staging: &Path, id: ModelId) -> Result<()> {
+        let target = self.model_dir(id);
         let previous = target
             .exists()
             .then(|| self.root.join(format!("{TEMP_PREFIX}previous")));
         if let Some(previous) = &previous {
             fs::rename(&target, previous)?;
         }
-        if let Err(error) = fs::rename(staging.path(), &target) {
+        if let Err(error) = fs::rename(staging, &target) {
             if let Some(previous) = &previous
                 && let Err(restore) = fs::rename(previous, &target)
             {
@@ -168,137 +149,45 @@ impl ModelStore {
             }
             return Err(error.into());
         }
-        // The staging folder now has its final name; dropping `staging` finds
-        // nothing left to delete.
         if let Some(previous) = previous
             && let Err(error) = fs::remove_dir_all(&previous)
         {
             log::warn!("could not remove the previous copy of the model: {error}");
         }
-        Ok(ModelFiles::in_dir(&target))
-    }
-
-    /// Deletes an installed model. Removing a model that is not installed is
-    /// not an error.
-    pub fn remove(&self, id: ModelId) -> Result<()> {
-        match fs::remove_dir_all(self.model_dir(id.spec())) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error.into()),
-            _ => Ok(()),
-        }
-    }
-
-    fn model_dir(&self, spec: &ModelSpec) -> PathBuf {
-        self.root.join(spec.install_dir_name())
-    }
-
-    /// Removes temporary files left behind by an install that was killed
-    /// before it could clean up after itself.
-    fn remove_leftovers(&self) -> Result<()> {
-        for entry in fs::read_dir(&self.root)? {
-            let entry = entry?;
-            if !entry.file_name().to_string_lossy().starts_with(TEMP_PREFIX) {
-                continue;
-            }
-            let path = entry.path();
-            let removal = if entry.file_type()?.is_dir() {
-                fs::remove_dir_all(&path)
-            } else {
-                fs::remove_file(&path)
-            };
-            if let Err(error) = removal {
-                log::warn!("could not remove leftover {}: {error}", path.display());
-            }
-        }
         Ok(())
     }
-}
 
-/// Extracts the files the recognizer needs from a `.tar.bz2` model archive
-/// into `destination`, flattening the archive's folder structure.
-fn extract_model(archive: impl Read, destination: &Path, cancel: &AtomicBool) -> Result<()> {
-    let mut tar = tar::Archive::new(BzDecoder::new(BufReader::new(archive)));
-    for entry in tar.entries()? {
-        let mut entry = entry?;
-        if !entry.header().entry_type().is_file() {
-            continue;
-        }
-        let path = entry.path()?;
-        let Some(name) = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .and_then(|name| {
-                REQUIRED_FILES
-                    .into_iter()
-                    .find(|required| *required == name)
-            })
-        else {
-            continue;
-        };
-        let mut output = File::create(destination.join(name))?;
-        copy_cancellable(&mut entry, &mut output, cancel)?;
-        output.sync_all()?;
-    }
-
-    for name in REQUIRED_FILES {
-        if !destination.join(name).is_file() {
-            return Err(Error::IncompleteArchive(name));
-        }
-    }
-    Ok(())
-}
-
-fn copy_cancellable(
-    reader: &mut impl Read,
-    writer: &mut impl Write,
-    cancel: &AtomicBool,
-) -> Result<()> {
-    let mut buffer = vec![0; 256 * 1024];
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(Error::Cancelled);
-        }
-        let read = reader.read(&mut buffer)?;
-        if read == 0 {
-            return Ok(());
-        }
-        writer.write_all(&buffer[..read])?;
+    fn model_dir(&self, id: ModelId) -> PathBuf {
+        self.root.join(id.spec().folder)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bzip2::Compression;
-    use bzip2::write::BzEncoder;
 
-    fn archive_with(files: &[(&str, &[u8])]) -> Vec<u8> {
-        let mut builder = tar::Builder::new(BzEncoder::new(Vec::new(), Compression::fast()));
-        for (path, contents) in files {
-            let mut header = tar::Header::new_gnu();
-            header.set_size(contents.len() as u64);
-            header.set_mode(0o644);
-            header.set_cksum();
-            builder.append_data(&mut header, path, *contents).unwrap();
-        }
-        builder.into_inner().unwrap().finish().unwrap()
+    const MODEL: ModelId = ModelId::CohereTranscribe2Nano;
+
+    fn write_model(dir: &Path, contents: &str) {
+        fs::create_dir(dir).unwrap();
+        fs::write(dir.join(SPEECH), contents).unwrap();
+        fs::write(dir.join(DETECTOR), contents).unwrap();
     }
 
     #[test]
     fn tidy_keeps_catalog_models_and_removes_the_rest() {
         let root = tempfile::tempdir().unwrap();
-        let known = root
-            .path()
-            .join(ModelId::NemotronFast.spec().install_dir_name());
-        let old_release = root.path().join("sherpa-onnx-nemotron-old-release");
-        let leftover = root.path().join(format!("{TEMP_PREFIX}abc.tar.bz2"));
-        fs::create_dir(&known).unwrap();
-        fs::create_dir(&old_release).unwrap();
-        fs::write(&leftover, b"partial").unwrap();
+        let known = root.path().join(MODEL.spec().folder);
+        let old_model = root.path().join("sherpa-onnx-nemotron-3.5-asr");
+        let leftover = root.path().join(format!("{TEMP_PREFIX}abc"));
+        for dir in [&known, &old_model, &leftover] {
+            fs::create_dir(dir).unwrap();
+        }
 
         ModelStore::new(root.path()).tidy().unwrap();
 
         assert!(known.is_dir());
-        assert!(!old_release.exists());
+        assert!(!old_model.exists());
         assert!(!leftover.exists());
     }
 
@@ -310,81 +199,31 @@ mod tests {
     }
 
     #[test]
-    fn extracts_only_required_files_flattened() {
-        let archive = archive_with(&[
-            ("model/encoder.int8.onnx", b"encoder"),
-            ("model/decoder.int8.onnx", b"decoder"),
-            ("model/joiner.int8.onnx", b"joiner"),
-            ("model/tokens.txt", b"tokens"),
-            ("model/test_wavs/en.wav", b"audio"),
-        ]);
-        let destination = tempfile::tempdir().unwrap();
-
-        extract_model(
-            archive.as_slice(),
-            destination.path(),
-            &AtomicBool::new(false),
-        )
-        .unwrap();
-
-        assert!(ModelFiles::in_dir(destination.path()).all_exist());
-        assert_eq!(
-            fs::read(destination.path().join(ENCODER)).unwrap(),
-            b"encoder"
-        );
-        assert!(!destination.path().join("en.wav").exists());
-    }
-
-    #[test]
-    fn rejects_archive_missing_a_required_file() {
-        let archive = archive_with(&[("model/encoder.int8.onnx", b"encoder")]);
-        let destination = tempfile::tempdir().unwrap();
-
-        let result = extract_model(
-            archive.as_slice(),
-            destination.path(),
-            &AtomicBool::new(false),
-        );
-
-        assert!(matches!(result, Err(Error::IncompleteArchive(_))));
-    }
-
-    #[test]
-    fn stops_extracting_when_cancelled() {
-        let archive = archive_with(&[("model/encoder.int8.onnx", b"encoder")]);
-        let destination = tempfile::tempdir().unwrap();
-
-        let result = extract_model(
-            archive.as_slice(),
-            destination.path(),
-            &AtomicBool::new(true),
-        );
-
-        assert!(matches!(result, Err(Error::Cancelled)));
-    }
-
-    #[test]
-    fn reports_missing_model_as_not_installed() {
+    fn a_model_is_installed_only_with_all_its_files() {
         let root = tempfile::tempdir().unwrap();
         let store = ModelStore::new(root.path());
+        assert!(store.installed_files(MODEL).is_none());
 
-        assert!(!store.is_installed(ModelId::NemotronBalanced));
-        store.remove(ModelId::NemotronBalanced).unwrap();
+        let dir = root.path().join(MODEL.spec().folder);
+        write_model(&dir, "model");
+        assert!(store.installed_files(MODEL).is_some());
+
+        fs::remove_file(dir.join(DETECTOR)).unwrap();
+        assert!(store.installed_files(MODEL).is_none());
     }
 
     #[test]
-    fn removes_leftovers_from_interrupted_installs() {
+    fn a_new_download_replaces_the_installed_copy() {
         let root = tempfile::tempdir().unwrap();
-        fs::write(root.path().join(".partial-archive.tar.bz2"), b"partial").unwrap();
-        fs::create_dir(root.path().join(".partial-staging")).unwrap();
-        fs::create_dir(root.path().join("installed-model")).unwrap();
+        let store = ModelStore::new(root.path());
+        let staging = root.path().join(format!("{TEMP_PREFIX}staging"));
+        write_model(&root.path().join(MODEL.spec().folder), "damaged");
+        write_model(&staging, "new");
 
-        ModelStore::new(root.path()).remove_leftovers().unwrap();
+        store.put_in_place(&staging, MODEL).unwrap();
 
-        let remaining: Vec<_> = fs::read_dir(root.path())
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name())
-            .collect();
-        assert_eq!(remaining, ["installed-model"]);
+        let files = store.installed_files(MODEL).unwrap();
+        assert_eq!(fs::read(files.speech).unwrap(), b"new");
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
     }
 }

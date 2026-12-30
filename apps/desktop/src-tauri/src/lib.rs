@@ -23,7 +23,7 @@ use parrot_core::ModelStore;
 use tauri::{AppHandle, Manager};
 
 use crate::dictation::DictationController;
-use crate::engine::{Engine, EngineStatus};
+use crate::engine::Engine;
 use crate::error::AppError;
 use crate::settings::SettingsFile;
 use crate::shortcut::ShortcutRegistration;
@@ -40,6 +40,8 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
+                // The speech engine describes every model it loads in dozens of lines.
+                .level_for("transcribe_cpp", log::LevelFilter::Warn)
                 .build(),
         )
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -48,7 +50,6 @@ pub fn run() {
         .setup(|app| Ok(setup(app.handle())?))
         .invoke_handler(tauri::generate_handler![
             commands::get_snapshot,
-            commands::list_models,
             commands::list_languages,
             commands::list_microphones,
             commands::update_settings,
@@ -56,7 +57,7 @@ pub fn run() {
             commands::cancel_dictation,
             commands::install_model,
             commands::cancel_model_install,
-            commands::remove_model,
+            commands::load_model,
             commands::suspend_shortcut,
             commands::resume_shortcut,
             commands::set_widget_expanded,
@@ -82,7 +83,7 @@ fn setup(app: &AppHandle) -> Result<(), AppError> {
     if let Err(error) = store.tidy() {
         log::warn!("could not tidy the models folder: {error}");
     }
-    app.manage(Engine::new(store, settings.model));
+    app.manage(Engine::new(store));
     app.manage(DictationController::new(app)?);
     app.manage(WidgetState::default());
     app.manage(ShortcutRegistration::default());
@@ -96,12 +97,5 @@ fn setup(app: &AppHandle) -> Result<(), AppError> {
     }
     updates::schedule(app);
 
-    let engine = app.state::<Engine>();
-    engine.activate(app, settings.model);
-    // First launch: the model still has to be downloaded, which happens from
-    // the settings window.
-    if engine.status() == EngineStatus::NotInstalled {
-        windows::settings::open(app)?;
-    }
-    Ok(())
+    app.state::<Engine>().load(app)
 }
